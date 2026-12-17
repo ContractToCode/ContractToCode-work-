@@ -1,0 +1,167 @@
+/* Design tokens taken from /design (see design/SCREENS.md). Do not invent new colours here. */
+@import '@fontsource/figtree/latin-400.css';
+@import '@fontsource/figtree/latin-500.css';
+@import '@fontsource/figtree/latin-600.css';
+@import '@fontsource/figtree/latin-700.css';
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Figtree', ui-sans-serif, system-ui, sans-serif;
+
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-primary: #15161a;
+  --color-on-primary: #ffffff;
+  --color-surface: #ffffff;
+  --color-on-surface: #15161a;
+  --color-surface-low: #f8f8fa;
+  --color-surface-mid: #f1f0f6;
+  --color-surface-high: #e8e7ee;
+  --color-on-surface-variant: #5e5e63;
+  --color-outline: #c7c6cb;
+  --color-outline-variant: #e3e2e7;
+  /* Accessibility fix (owner-approved): form-control borders need 3:1 on white. */
+  --color-field: #8e8d93;
+
+  --color-founders: #15161a;
+  --color-on-founders: #ffffff;
+  --color-founders-tint: #f1f0f6;
+  --color-on-founders-tint: #15161a;
+  --color-bde: #e8590c;
+  --color-on-bde: #15161a;
+  --color-bde-strong: #a63b00;
+  --color-bde-tint: #ffede7;
+  --color-on-bde-tint: #591c00;
+  --color-developers: #1f4bff;
+  --color-on-developers: #ffffff;
+  --color-developers-tint: #f0efff;
+  --color-on-developers-tint: #00208f;
+  --color-blocker: #dc2626;
+  --color-on-blocker: #ffffff;
+  --color-blocker-tint: #ffedea;
+  --color-on-blocker-tint: #93000a;
+  --color-online: #15803d;
+  --color-on-online: #ffffff;
+  --color-online-tint: #dcfce7;
+  --color-on-online-tint: #14532d;
+
+  --text-display-lg: 40px;
+  --text-display-lg--line-height: 48px;
+  --text-display-lg--letter-spacing: -0.5px;
+  --text-display-lg--font-weight: 700;
+  --text-display-sm: 30px;
+  --text-display-sm--line-height: 36px;
+  --text-display-sm--letter-spacing: -0.25px;
+  --text-display-sm--font-weight: 700;
+  --text-headline-lg: 32px;
+  --text-headline-lg--line-height: 40px;
+  --text-headline-lg--letter-spacing: -0.4px;
+  --text-headline-lg--font-weight: 700;
+  --text-headline-md: 24px;
+  --text-headline-md--line-height: 32px;
+  --text-headline-md--letter-spacing: -0.25px;
+  --text-headline-md--font-weight: 700;
+  --text-title-lg: 20px;
+  --text-title-lg--line-height: 28px;
+  --text-title-lg--letter-spacing: -0.15px;
+  --text-title-lg--font-weight: 600;
+  --text-title-md: 18px;
+  --text-title-md--line-height: 26px;
+  --text-title-md--font-weight: 600;
+  --text-body-lg: 16px;
+  --text-body-lg--line-height: 24px;
+  --text-body-md: 15px;
+  --text-body-md--line-height: 22px;
+  --text-label-lg: 14px;
+  --text-label-lg--line-height: 20px;
+  --text-label-lg--font-weight: 600;
+  --text-label-md: 13px;
+  --text-label-md--line-height: 18px;
+  --text-label-md--letter-spacing: 0.1px;
+  --text-label-md--font-weight: 500;
+  --text-metric-xl: 40px;
+  --text-metric-xl--line-height: 44px;
+  --text-metric-xl--letter-spacing: -0.5px;
+  --text-metric-xl--font-weight: 700;
+
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 16px;
+  --spacing-gutter-lg: 24px;
+  --spacing-gutter-xl: 32px;
+  --spacing-section: 40px;
+
+  --radius-sm: 8px;
+  --radius-base: 10px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+
+  --ease-enter: cubic-bezier(0.2, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.3, 0, 1, 1);
+
+  --breakpoint-lg: 64rem;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    -webkit-tap-highlight-color: transparent; /* our own :active/:focus-visible states replace it */
+    touch-action: manipulation; /* no double-tap zoom delay on buttons */
+  }
+  body {
+    @apply bg-surface text-on-surface font-sans antialiased text-body-lg;
+    font-feature-settings: 'tnum' 0;
+  }
+  /* Visible keyboard focus everywhere (accessibility fix approved by owner). */
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  .on-dark :focus-visible {
+    outline-color: var(--color-on-primary);
+  }
+  ::selection {
+    background: var(--color-developers-tint);
+  }
+  button,
+  [role='button'] {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* Login entrance: hide panel items until GSAP takes over (removed at once on failure or reduced motion). */
+[data-enter-pending] [data-enter] {
+  visibility: hidden;
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+@utility page {
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: 16px;
+  @media (width >= 64rem) {
+    padding-inline: 32px;
+  }
+}
+@utility safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}

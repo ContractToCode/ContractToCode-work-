@@ -1,0 +1,103 @@
+import type { Server as HttpServer } from 'node:http';
+import { Server } from 'socket.io';
+import { isFounderLevel, isRoleId, sectionOf } from '@hub/shared/roles.ts';
+import { resolveSession, type CookieConfig } from '../auth/sessions.ts';
+
+export interface Realtime {
+  /**
+   * Account deactivated / password reset: tell the browser and drop every socket now.
+   * `exceptSessionId`: the browser that changed its own password — dropped quietly (it reconnects with its new session).
+   */
+  revokeUser(userId: string, exceptSessionId?: string): void;
+  /** Role changed: browser refetches and sockets reconnect into the right rooms. */
+  refreshUser(userId: string): void;
+  /** One session signed out. */
+  endSession(sessionId: string): void;
+  close(): Promise<void>;
+  /** The underlying server, for emitting to rooms from feature modules (and tests). */
+  readonly io: Server | null;
+}
+
+function readCookie(header: string | undefined, name: string): string | undefined {
+  if (!header) return undefined;
+  for (const part of header.split(';')) {
+    const i = part.indexOf('=');
+    if (i > 0 && part.slice(0, i).trim() === name) return decodeURIComponent(part.slice(i + 1).trim());
+  }
+  return undefined;
+}
+
+const MAX_TIMER_MS = 2 ** 31 - 1; // setTimeout limit (~24.8 days)
+
+/** Rooms a user is allowed to be in. Every join goes through here — clients cannot pick rooms. */
+export function roomsFor(userId: string, role: string, sessionId: string): string[] {
+  if (!isRoleId(role)) return [];
+  const rooms = [`user:${userId}`, `session:${sessionId}`, `section:${sectionOf(role)}`];
+  if (isFounderLevel(role)) rooms.push('founders');
+  return rooms;
+}
+
+export function createRealtime(httpServer: HttpServer, appOrigin: string, cookie: CookieConfig): Realtime {
+  const io = new Server(httpServer, {
+    path: '/socket.io',
+    cors: { origin: appOrigin, credentials: true },
+    serveClient: false,
+    maxHttpBufferSize: 64 * 1024,
+  });
+
+  io.use(async (socket, next) => {
+    try {
+      const origin = socket.handshake.headers.origin;
+      if (origin && origin !== appOrigin) return next(new Error('BAD_ORIGIN'));
+      const found = await resolveSession(readCookie(socket.handshake.headers.cookie, cookie.name));
+      if (!found || found.user.mustChangePassword) return next(new Error('SIGNED_OUT'));
+      socket.data.userId = found.user.id as string;
+      socket.data.role = found.user.role;
+      socket.data.sessionId = found.session.id as string;
+      socket.data.expiresAt = Math.min(
+        found.session.expiresAt.getTime(),
+        found.session.absoluteExpiresAt.getTime(),
+      );
+      next();
+    } catch {
+      next(new Error('SERVER'));
+    }
+  });
+
+  io.on('connection', (socket) => {
+    void socket.join(roomsFor(socket.data.userId, socket.data.role, socket.data.sessionId));
+    // A socket never outlives its session: drop it at expiry; the client reconnects and the handshake re-checks.
+    const ms = Math.min(Math.max((socket.data.expiresAt as number) - Date.now(), 0), MAX_TIMER_MS);
+    const timer = setTimeout(() => socket.disconnect(true), ms);
+    socket.on('disconnect', () => clearTimeout(timer));
+  });
+
+  return {
+    revokeUser(userId, exceptSessionId) {
+      if (exceptSessionId) {
+        io.to(`user:${userId}`).except(`session:${exceptSessionId}`).emit('session:revoked');
+      } else {
+        io.to(`user:${userId}`).emit('session:revoked');
+      }
+      io.in(`user:${userId}`).disconnectSockets(true);
+    },
+    refreshUser(userId) {
+      io.to(`user:${userId}`).emit('session:changed');
+      io.in(`user:${userId}`).disconnectSockets(true);
+    },
+    endSession(sessionId) {
+      io.in(`session:${sessionId}`).disconnectSockets(true);
+    },
+    close: () => new Promise((resolve) => void io.close(() => resolve())),
+    io,
+  };
+}
+
+/** For unit tests of the HTTP layer without sockets. */
+export const noopRealtime: Realtime = {
+  revokeUser() {},
+  refreshUser() {},
+  endSession() {},
+  close: async () => {},
+  io: null,
+};

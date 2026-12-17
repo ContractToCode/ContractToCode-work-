@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+test-results/
+playwright-report/
+e2e-screens/
+*.log
+stitch_contracttocode_team_hub_prototype.zip
+.claude/settings.local.json

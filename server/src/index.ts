@@ -1,0 +1,33 @@
+import http from 'node:http';
+import mongoose from 'mongoose';
+import { loadEnv } from './config/env.ts';
+import { connectDb } from './db/models.ts';
+import { createApp } from './app.ts';
+import { createRealtime } from './realtime/io.ts';
+import { cookieConfig } from './auth/sessions.ts';
+
+export async function start(env = loadEnv()): Promise<http.Server> {
+  await connectDb(env.MONGODB_URI);
+  const server = http.createServer();
+  const realtime = createRealtime(server, env.APP_ORIGIN, cookieConfig(env.NODE_ENV === 'production'));
+  const app = createApp({ env, realtime });
+  server.on('request', app);
+  await new Promise<void>((resolve) => server.listen(env.PORT, resolve));
+  console.log(`Team Hub listening on :${env.PORT} (${env.NODE_ENV})`);
+
+  const shutdown = async () => {
+    await realtime.close();
+    await mongoose.disconnect();
+    process.exit(0);
+  };
+  process.once('SIGTERM', shutdown);
+  process.once('SIGINT', shutdown);
+  return server;
+}
+
+if (import.meta.main) {
+  start().catch((err) => {
+    console.error(err instanceof Error ? err.message : err);
+    process.exit(1);
+  });
+}

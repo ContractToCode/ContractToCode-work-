@@ -1,0 +1,292 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Day — ContractToCode Team Hub</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#15161A',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#F1F0F6',
+        'on-primary-container': '#15161A',
+        'surface': '#FFFFFF',
+        'on-surface': '#15161A',
+        'surface-container-low': '#F8F8FA',
+        'surface-container': '#F1F0F6',
+        'surface-container-high': '#E8E7EE',
+        'on-surface-variant': '#5E5E63',
+        'outline': '#C7C6CB',
+        'outline-variant': '#E3E2E7',
+        'founders': '#15161A',
+        'on-founders': '#FFFFFF',
+        'founders-tint': '#F1F0F6',
+        'on-founders-tint': '#15161A',
+        'bde': '#E8590C',
+        'on-bde': '#15161A',
+        'bde-strong': '#A63B00',
+        'on-bde-strong': '#FFFFFF',
+        'bde-tint': '#FFEDE7',
+        'on-bde-tint': '#591C00',
+        'developers': '#1F4BFF',
+        'on-developers': '#FFFFFF',
+        'developers-tint': '#F0EFFF',
+        'on-developers-tint': '#00208F',
+        'design': '#0F766E',
+        'on-design': '#FFFFFF',
+        'design-tint': '#CCFBF1',
+        'on-design-tint': '#134E4A',
+        'marketing': '#B45309',
+        'on-marketing': '#FFFFFF',
+        'marketing-tint': '#FEF3C7',
+        'on-marketing-tint': '#78350F',
+        'hr': '#BE185D',
+        'on-hr': '#FFFFFF',
+        'hr-tint': '#FCE7F3',
+        'on-hr-tint': '#831843',
+        'blocker': '#DC2626',
+        'on-blocker': '#FFFFFF',
+        'blocker-tint': '#FFEDEA',
+        'on-blocker-tint': '#93000A',
+        'online': '#15803D',
+        'on-online': '#FFFFFF',
+        'online-tint': '#DCFCE7',
+        'on-online-tint': '#14532D',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Figtree"', 'sans-serif'],
+        'headline': ['"Figtree"', 'sans-serif'],
+        'title': ['"Figtree"', 'sans-serif'],
+        'body': ['"Figtree"', 'sans-serif'],
+        'label': ['"Figtree"', 'sans-serif'],
+        'metric': ['"Figtree"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'metric-xl': ['40px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'metric-xl-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@400,0&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col bg-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Top Signature Navigation Bar (Matches Section Colour) -->
+    <header id="top-nav-bar" class="bg-bde text-on-bde border-b border-on-surface/10">
+      <div class="max-w-[1440px] mx-auto px-gutter-md lg:px-gutter-xl h-16 flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-xl">
+          <a href="../founder-dashboard/FounderDashboard.html" class="font-headline text-title-md tracking-tight whitespace-nowrap">ContractToCode</a>
+          <nav class="hidden lg:flex items-center gap-1" aria-label="Main navigation">
+            <a href="../founder-dashboard/FounderDashboard.html" class="px-3 py-1.5 rounded-sm font-label text-label-lg">Founder dashboard</a>
+            <a href="../my-day/MyDay.html" class="px-3 py-1.5 rounded-sm bg-surface text-on-surface font-label text-label-lg">My day</a>
+            <a href="../section-page/SectionPage.html" class="px-3 py-1.5 rounded-sm font-label text-label-lg">Sections</a>
+            <a href="../tasks-board/TasksBoard.html" class="px-3 py-1.5 rounded-sm font-label text-label-lg">Tasks</a>
+            <a href="../chat/Chat.html" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm font-label text-label-lg">
+              <span>Chat</span>
+              <span class="px-1.5 py-0.5 rounded-full bg-primary text-on-primary font-label text-label-md tabular-nums leading-none">5</span>
+            </a>
+            <a href="../video-call/VideoCall.html" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm font-label text-label-lg">
+              <span class="w-2 h-2 rounded-full bg-online"></span>
+              <span>Video call</span>
+            </a>
+            <a href="../people/People.html" class="px-3 py-1.5 rounded-sm font-label text-label-lg">People</a>
+          </nav>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <div class="inline-flex p-1 rounded bg-surface/25">
+            <button type="button" id="btn-bde" onclick="setSection(&#39;bde&#39;)" class="px-3 py-1 rounded-sm bg-surface text-on-surface font-label text-label-md">BDE</button>
+            <button type="button" id="btn-dev" onclick="setSection(&#39;dev&#39;)" class="px-3 py-1 rounded-sm font-label text-label-md">Developers</button>
+          </div>
+          <img id="user-avatar" src="images/image_1.png" alt="Priya Nair" class="w-8 h-8 rounded-full object-cover ring-2 ring-surface">
+        </div>
+      </div>
+    </header>
+
+    <!-- Full-Bleed Section Colour Hero Band -->
+    <section id="hero-band" class="bg-bde text-on-bde">
+      <div class="max-w-[1440px] mx-auto px-gutter-md lg:px-gutter-xl py-gutter-xl flex flex-wrap items-end justify-between gap-gutter-lg">
+        <div class="flex flex-col gap-2">
+          <span id="hero-tag" class="self-start px-2.5 py-0.5 rounded-sm bg-surface text-on-surface font-label text-label-md">BDE · Priya Nair</span>
+          <h1 class="font-display text-display-lg">My day — Thursday, 17 Dec</h1>
+        </div>
+        <div class="flex items-center gap-3">
+          <span id="draft-status" class="font-label text-label-md">Draft saved at 18:10 IST</span>
+          <button type="button" onclick="postUpdate()" class="px-5 py-2.5 rounded bg-surface text-on-surface font-label text-label-lg hover:bg-surface-container">Post update</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Borderless Horizontal Metric Stepper Strip -->
+    <section class="border-b border-outline-variant bg-surface-container-low">
+      <div id="metrics-strip" class="max-w-[1440px] mx-auto px-gutter-md lg:px-gutter-xl py-gutter-md grid grid-cols-2 sm:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-outline-variant"></div>
+    </section>
+
+    <!-- Main 12-Col Form + Today's Tasks -->
+    <main class="flex-1 max-w-[1440px] w-full mx-auto px-gutter-md lg:px-gutter-xl py-gutter-xl grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+      <div class="lg:col-span-7 flex flex-col gap-gutter-lg">
+        <div id="posted-banner" hidden class="p-gutter-md rounded bg-online-tint text-on-online-tint border border-outline-variant flex items-center gap-2">
+          <span class="material-symbols-outlined text-[20px]">check_circle</span>
+          <span class="font-label text-label-lg">Daily update posted to Founder Dashboard.</span>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <label for="what-did" class="font-label text-label-lg text-on-surface">What I did today</label>
+          <textarea id="what-did" rows="3" class="px-3.5 py-2.5 rounded-sm border border-outline-variant bg-surface text-body-lg text-on-surface focus:border-primary focus:ring-0">Closed the 6-month MVP contract with NammaHealth (₹12L). Sent signed SOW to finance and kicked off dev handoff.</textarea>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <label for="whats-next" class="font-label text-label-lg text-on-surface">What&#39;s next</label>
+          <textarea id="whats-next" rows="2" class="px-3.5 py-2.5 rounded-sm border border-outline-variant bg-surface text-body-lg text-on-surface focus:border-primary focus:ring-0">Schedule Monday discovery workshop with NammaHealth CTO.</textarea>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <label for="blockers" class="font-label text-label-lg text-on-blocker-tint">Blockers (optional)</label>
+          <textarea id="blockers" rows="2" placeholder="Anything slowing you down?" class="px-3.5 py-2.5 rounded-sm border border-outline-variant bg-surface text-body-lg text-on-surface focus:border-blocker focus:ring-0"></textarea>
+        </div>
+      </div>
+
+      <aside class="lg:col-span-5 lg:pl-gutter-xl lg:border-l border-outline-variant flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between pb-3 border-b border-outline-variant">
+          <h2 class="font-headline text-title-lg text-on-surface">My tasks for today</h2>
+          <a href="../tasks-board/TasksBoard.html" class="font-label text-label-md text-on-surface hover:underline">All tasks</a>
+        </div>
+        <div id="my-tasks" class="divide-y divide-outline-variant border-b border-outline-variant">
+          <label class="py-3 flex items-start gap-3 cursor-pointer">
+            <input type="checkbox" checked class="mt-1 rounded-sm border-outline text-primary focus:ring-0">
+            <span class="font-body text-body-lg text-on-surface-variant line-through">Send NammaHealth signed SOW to finance</span>
+          </label>
+          <label class="py-3 flex items-start gap-3 cursor-pointer">
+            <input type="checkbox" class="mt-1 rounded-sm border-outline text-primary focus:ring-0">
+            <span class="font-body text-body-lg text-on-surface">Follow up with Kaveri Logistics on annual retainer</span>
+          </label>
+          <label class="py-3 flex items-start gap-3 cursor-pointer">
+            <input type="checkbox" class="mt-1 rounded-sm border-outline text-primary focus:ring-0">
+            <span class="font-body text-body-lg text-on-surface">Confirm Monday kickoff slot with Rohan</span>
+          </label>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script data-stitch-original-script="cfed584f7be13fa2===../../images/avatar_priya.jpg|||d3269c0746acf94c===../../images/avatar_rohan.jpg">
+    const data = {
+      bde: {
+        nav: 'bg-bde text-on-bde border-b border-on-surface/10',
+        hero: 'bg-bde text-on-bde',
+        tag: 'BDE · Priya Nair',
+        avatar: 'https://lh3.googleusercontent.com/aida/ALJJyrBeqWJxelaMxwLGn4xigtfXMB5a5IGSXOKqX33GTS8vUhM8kYEPoCZVr_Cik12rXGBZGDNa8aZiEXJmN788EnYNMOqi2dq0CfrJGhueNEJjp3M8DbHxWxvy6ZcHUIWbHFqJFALNznY6B7Axifrd7WY06WX36FlJ6UdCWsh2SS-lZmixygqmAxGRDWrXww66ZlfeJKvAdGzR6SttT13VVSKPNg_fdTXnZmeNrGlPHFMXJ6nxANQk',
+        metrics: [
+          { label: 'Calls', val: 16, step: 1 },
+          { label: 'New leads', val: 4, step: 1 },
+          { label: 'Meetings', val: 3, step: 1 },
+          { label: 'Proposals', val: 2, step: 1 },
+          { label: 'Deals closed', val: 1, step: 1 }
+        ]
+      },
+      dev: {
+        nav: 'bg-developers text-on-developers border-b border-surface/15',
+        hero: 'bg-developers text-on-developers',
+        tag: 'Developers · Rohan Kulkarni',
+        avatar: 'https://lh3.googleusercontent.com/aida/ALJJyrAEOKZB9qPWNgGPfv6J0Mu-9O3xwCZap-AJmGIo2btmmVmVsRrJ7ppRMVmNyj_ZIEGZp4QDLo7miAKwLrkZnecjr9LAlYdjE0ScYzm6oMwU5d3CV0tTaM1s2s2SeakLp8XjVKY4kjB7t8tY6xdjHgxq7oGeWU45S1-BtyF3zDjeNEwTbFfSIqLwwBPjMQFp6xdPcgoA4Gtgt1TzYXiUGal0xzDacnznjJ5pU5PQ4DSOv7k-33w',
+        metrics: [
+          { label: 'Tasks finished', val: 4, step: 1 },
+          { label: 'Bugs fixed', val: 2, step: 1 },
+          { label: 'Code reviews', val: 4, step: 1 },
+          { label: 'Hours', val: 8.0, step: 0.5 }
+        ]
+      }
+    };
+    let current = 'bde';
+    function renderMetrics() {
+      const m = data[current].metrics;
+      const strip = document.getElementById('metrics-strip');
+      strip.className = `max-w-[1440px] mx-auto px-gutter-md lg:px-gutter-xl py-gutter-md grid grid-cols-2 sm:grid-cols-${m.length} divide-y sm:divide-y-0 sm:divide-x divide-outline-variant`;
+      strip.innerHTML = m.map((item, i) => `
+        <div class="px-4 py-2 flex items-center justify-between gap-2">
+          <div>
+            <p class="font-label text-label-md text-on-surface-variant">${item.label}</p>
+            <p class="font-headline text-headline-md text-on-surface tabular-nums">${item.val}</p>
+          </div>
+          <div class="flex items-center gap-1">
+            <button type="button" onclick="stepMetric(${i}, -${item.step})" class="w-8 h-8 rounded-sm border border-outline-variant bg-surface font-label text-label-lg hover:bg-surface-container">-</button>
+            <button type="button" onclick="stepMetric(${i}, ${item.step})" class="w-8 h-8 rounded-sm border border-outline-variant bg-surface font-label text-label-lg hover:bg-surface-container">+</button>
+          </div>
+        </div>`).join('');
+    }
+    function stepMetric(idx, delta) {
+      data[current].metrics[idx].val = Math.max(0, Math.round((data[current].metrics[idx].val + delta) * 10) / 10);
+      renderMetrics();
+    }
+    function setSection(sec) {
+      current = sec;
+      document.getElementById('top-nav-bar').className = data[sec].nav;
+      document.getElementById('hero-band').className = data[sec].hero;
+      document.getElementById('hero-tag').textContent = data[sec].tag;
+      document.getElementById('user-avatar').src = data[sec].avatar;
+      document.getElementById('btn-bde').className = sec === 'bde' ? 'px-3 py-1 rounded-sm bg-surface text-on-surface font-label text-label-md' : 'px-3 py-1 rounded-sm font-label text-label-md';
+      document.getElementById('btn-dev').className = sec === 'dev' ? 'px-3 py-1 rounded-sm bg-surface text-on-surface font-label text-label-md' : 'px-3 py-1 rounded-sm font-label text-label-md';
+      renderMetrics();
+    }
+    function postUpdate() {
+      document.getElementById('posted-banner').hidden = false;
+      document.getElementById('draft-status').textContent = 'Posted at 18:14 IST';
+    }
+    renderMetrics();
+  </script>
+
+
+</body></html>

@@ -1,0 +1,544 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Team Calendar — ContractToCode Team Hub</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#15161A',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#F1F0F6',
+        'on-primary-container': '#15161A',
+        'surface': '#FFFFFF',
+        'on-surface': '#15161A',
+        'surface-container-low': '#F8F8FA',
+        'surface-container': '#F1F0F6',
+        'surface-container-high': '#E8E7EE',
+        'on-surface-variant': '#5E5E63',
+        'outline': '#C7C6CB',
+        'outline-variant': '#E3E2E7',
+        'founders': '#15161A',
+        'on-founders': '#FFFFFF',
+        'founders-tint': '#F1F0F6',
+        'on-founders-tint': '#15161A',
+        'bde': '#E8590C',
+        'on-bde': '#15161A',
+        'bde-strong': '#A63B00',
+        'on-bde-strong': '#FFFFFF',
+        'bde-tint': '#FFEDE7',
+        'on-bde-tint': '#591C00',
+        'developers': '#1F4BFF',
+        'on-developers': '#FFFFFF',
+        'developers-tint': '#F0EFFF',
+        'on-developers-tint': '#00208F',
+        'design': '#0F766E',
+        'on-design': '#FFFFFF',
+        'design-tint': '#CCFBF1',
+        'on-design-tint': '#134E4A',
+        'marketing': '#B45309',
+        'on-marketing': '#FFFFFF',
+        'marketing-tint': '#FEF3C7',
+        'on-marketing-tint': '#78350F',
+        'hr': '#BE185D',
+        'on-hr': '#FFFFFF',
+        'hr-tint': '#FCE7F3',
+        'on-hr-tint': '#831843',
+        'blocker': '#DC2626',
+        'on-blocker': '#FFFFFF',
+        'blocker-tint': '#FFEDEA',
+        'on-blocker-tint': '#93000A',
+        'online': '#15803D',
+        'on-online': '#FFFFFF',
+        'online-tint': '#DCFCE7',
+        'on-online-tint': '#14532D',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Figtree"', 'sans-serif'],
+        'headline': ['"Figtree"', 'sans-serif'],
+        'title': ['"Figtree"', 'sans-serif'],
+        'body': ['"Figtree"', 'sans-serif'],
+        'label': ['"Figtree"', 'sans-serif'],
+        'metric': ['"Figtree"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'metric-xl': ['40px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'metric-xl-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@400,0&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col bg-surface relative" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Top Signature Navigation Bar -->
+    <header class="bg-founders text-on-founders border-b border-on-surface-variant/30">
+      <div class="max-w-[1440px] mx-auto px-gutter-md lg:px-gutter-xl h-16 flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-xl">
+          <a href="../founder-dashboard/FounderDashboard.html" class="font-headline text-title-md text-on-founders tracking-tight whitespace-nowrap">ContractToCode</a>
+          <nav class="hidden lg:flex items-center gap-1" aria-label="Main navigation">
+            <a href="../founder-dashboard/FounderDashboard.html" class="px-3 py-1.5 rounded-sm text-outline hover:text-on-founders font-label text-label-lg">Founder dashboard</a>
+            <a href="../my-day/MyDay.html" class="px-3 py-1.5 rounded-sm text-outline hover:text-on-founders font-label text-label-lg">My day</a>
+            <a href="../section-page/SectionPage.html" class="px-3 py-1.5 rounded-sm text-outline hover:text-on-founders font-label text-label-lg">Sections</a>
+            <a href="../tasks-board/TasksBoard.html" class="px-3 py-1.5 rounded-sm text-outline hover:text-on-founders font-label text-label-lg">Tasks</a>
+            <a href="../calendar/Calendar.html" class="px-3 py-1.5 rounded-sm bg-surface text-on-surface font-label text-label-lg">Calendar</a>
+            <a href="../chat/Chat.html" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm text-outline hover:text-on-founders font-label text-label-lg">
+              <span>Chat</span>
+              <span class="px-1.5 py-0.5 rounded-full bg-bde text-on-bde font-label text-label-md tabular-nums leading-none">5</span>
+            </a>
+            <a href="../video-call/VideoCall.html" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-sm text-outline hover:text-on-founders font-label text-label-lg">
+              <span class="w-2 h-2 rounded-full bg-online"></span>
+              <span>Video call</span>
+            </a>
+            <a href="../people/People.html" class="px-3 py-1.5 rounded-sm text-outline hover:text-on-founders font-label text-label-lg">People</a>
+          </nav>
+        </div>
+        <img src="images/image_1.png" alt="Aarav Mehta" class="w-8 h-8 rounded-full object-cover ring-2 ring-surface">
+      </div>
+    </header>
+
+    <!-- macOS Calendar Workspace -->
+    <div class="flex-1 max-w-[1440px] w-full mx-auto flex flex-col lg:flex-row">
+      <!-- Left Sidebar: Mini Month + Everyone's Calendars -->
+      <aside class="w-full lg:w-72 bg-surface-container-low border-b lg:border-b-0 lg:border-r border-outline-variant p-gutter-lg flex flex-col gap-gutter-xl shrink-0">
+        <!-- Mini Month Grid -->
+        <section class="flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <h2 class="font-headline text-title-md text-on-surface">December 2026</h2>
+            <div class="flex items-center gap-1 text-on-surface-variant">
+              <button type="button" aria-label="Previous month" class="p-1 rounded-sm hover:bg-surface-container">
+                <span class="material-symbols-outlined text-[18px]">chevron_left</span>
+              </button>
+              <button type="button" aria-label="Next month" class="p-1 rounded-sm hover:bg-surface-container">
+                <span class="material-symbols-outlined text-[18px]">chevron_right</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-7 text-center font-label text-label-md text-on-surface-variant">
+            <span class="py-1">S</span><span class="py-1">M</span><span class="py-1">T</span><span class="py-1">W</span><span class="py-1">T</span><span class="py-1">F</span><span class="py-1">S</span>
+          </div>
+          <div id="mini-month-days" class="grid grid-cols-7 gap-y-1 text-center font-label text-label-md tabular-nums"></div>
+        </section>
+
+        <!-- Everyone's Calendars (Toggleable) -->
+        <section class="flex flex-col gap-3">
+          <h3 class="font-label text-label-md text-on-surface-variant">Team calendars</h3>
+          <div class="flex flex-col gap-2.5">
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="flex items-center gap-2.5">
+                <input type="checkbox" checked onchange="toggleCal(&#39;founders&#39;, this.checked)" class="rounded-sm border-outline text-founders focus:ring-0">
+                <span class="w-2.5 h-2.5 rounded-full bg-founders"></span>
+                <span class="font-label text-label-lg text-on-surface">Founders</span>
+              </span>
+              <span class="font-label text-label-md text-on-surface-variant tabular-nums">2</span>
+            </label>
+
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="flex items-center gap-2.5">
+                <input type="checkbox" checked onchange="toggleCal(&#39;bde&#39;, this.checked)" class="rounded-sm border-outline text-bde focus:ring-0">
+                <span class="w-2.5 h-2.5 rounded-full bg-bde"></span>
+                <span class="font-label text-label-lg text-on-surface">BDE</span>
+              </span>
+              <span class="font-label text-label-md text-on-surface-variant tabular-nums">4</span>
+            </label>
+
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="flex items-center gap-2.5">
+                <input type="checkbox" checked onchange="toggleCal(&#39;developers&#39;, this.checked)" class="rounded-sm border-outline text-developers focus:ring-0">
+                <span class="w-2.5 h-2.5 rounded-full bg-developers"></span>
+                <span class="font-label text-label-lg text-on-surface">Developers</span>
+              </span>
+              <span class="font-label text-label-md text-on-surface-variant tabular-nums">6</span>
+            </label>
+
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="flex items-center gap-2.5">
+                <input type="checkbox" checked onchange="toggleCal(&#39;blocker&#39;, this.checked)" class="rounded-sm border-outline text-blocker focus:ring-0">
+                <span class="w-2.5 h-2.5 rounded-full bg-blocker"></span>
+                <span class="font-label text-label-lg text-on-surface">Deadlines &amp; Blockers</span>
+              </span>
+              <span class="font-label text-label-md text-on-surface-variant tabular-nums">2</span>
+            </label>
+
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="flex items-center gap-2.5">
+                <input type="checkbox" checked class="rounded-sm border-outline text-online focus:ring-0">
+                <span class="w-2.5 h-2.5 rounded-full bg-online"></span>
+                <span class="font-label text-label-lg text-on-surface">India Holidays</span>
+              </span>
+              <span class="font-label text-label-md text-on-surface-variant tabular-nums">1</span>
+            </label>
+          </div>
+        </section>
+
+        <!-- Availability Snapshot -->
+        <section class="pt-gutter-md border-t border-outline-variant flex flex-col gap-3">
+          <h3 class="font-label text-label-md text-on-surface-variant">In calls right now</h3>
+          <div class="flex items-center gap-2.5">
+            <img src="images/image_2.png" alt="Rohan Kulkarni" class="w-8 h-8 rounded-full object-cover ring-2 ring-developers">
+            <div>
+              <p class="font-label text-label-md text-on-surface">Rohan, Ananya</p>
+              <p class="font-label text-label-md text-on-surface-variant">FinServe PR Review</p>
+            </div>
+          </div>
+        </section>
+      </aside>
+
+      <!-- Main Calendar Stage -->
+      <main class="flex-1 flex flex-col bg-surface">
+        <!-- macOS-Style Toolbar -->
+        <div class="px-gutter-lg py-gutter-md border-b border-outline-variant flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-md">
+            <h1 class="font-display text-headline-lg text-on-surface">December 2026</h1>
+            <div class="inline-flex items-center rounded-sm border border-outline-variant bg-surface">
+              <button type="button" aria-label="Previous week" class="px-2.5 py-1.5 text-on-surface-variant hover:text-on-surface border-r border-outline-variant">
+                <span class="material-symbols-outlined text-[18px]">chevron_left</span>
+              </button>
+              <button type="button" onclick="setView(&#39;week&#39;)" class="px-3.5 py-1.5 font-label text-label-md text-on-surface hover:bg-surface-container-low">Today</button>
+              <button type="button" aria-label="Next week" class="px-2.5 py-1.5 text-on-surface-variant hover:text-on-surface border-l border-outline-variant">
+                <span class="material-symbols-outlined text-[18px]">chevron_right</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-gutter-sm">
+            <div class="inline-flex p-1 rounded-sm bg-surface-container-low border border-outline-variant" role="tablist" aria-label="Calendar view">
+              <button type="button" id="view-day" onclick="setView(&#39;day&#39;)" class="px-3.5 py-1 rounded-sm font-label text-label-md text-on-surface-variant hover:text-on-surface">Day</button>
+              <button type="button" id="view-week" onclick="setView(&#39;week&#39;)" class="px-3.5 py-1 rounded-sm bg-surface text-on-surface border border-outline-variant font-label text-label-md">Week</button>
+              <button type="button" id="view-month" onclick="setView(&#39;month&#39;)" class="px-3.5 py-1 rounded-sm font-label text-label-md text-on-surface-variant hover:text-on-surface">Month</button>
+            </div>
+
+            <button type="button" onclick="document.getElementById(&#39;new-event-modal&#39;).hidden=false" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-sm bg-primary text-on-primary font-label text-label-lg hover:opacity-90">
+              <span class="material-symbols-outlined text-[18px]">add</span>
+              <span>New event</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- WEEK VIEW (Default Apple Calendar Grid) -->
+        <section id="cal-week" class="flex-1 flex flex-col">
+          <!-- 7-Day Column Header -->
+          <div class="grid grid-cols-8 border-b border-outline-variant bg-surface">
+            <div class="py-3 px-3 font-label text-label-md text-on-surface-variant text-right border-r border-outline-variant">IST</div>
+            <div class="py-3 text-center font-label text-label-md text-on-surface-variant border-r border-outline-variant tabular-nums">Sun 13</div>
+            <div class="py-3 text-center font-label text-label-md text-on-surface-variant border-r border-outline-variant tabular-nums">Mon 14</div>
+            <div class="py-3 text-center font-label text-label-md text-on-surface-variant border-r border-outline-variant tabular-nums">Tue 15</div>
+            <div class="py-3 text-center font-label text-label-md text-on-surface-variant border-r border-outline-variant tabular-nums">Wed 16</div>
+            <div class="py-3 text-center font-label text-label-md text-on-surface font-semibold border-r border-outline-variant tabular-nums flex items-center justify-center gap-1.5">
+              <span>Thu</span>
+              <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-founders text-on-founders">17</span>
+            </div>
+            <div class="py-3 text-center font-label text-label-md text-on-surface-variant border-r border-outline-variant tabular-nums">Fri 18</div>
+            <div class="py-3 text-center font-label text-label-md text-on-surface-variant tabular-nums">Sat 19</div>
+          </div>
+
+          <!-- All-day strip -->
+          <div class="grid grid-cols-8 border-b border-outline-variant bg-surface-container-low">
+            <div class="py-2 px-3 font-label text-label-md text-on-surface-variant text-right border-r border-outline-variant">all-day</div>
+            <div class="border-r border-outline-variant"></div>
+            <div class="p-1 border-r border-outline-variant">
+              <div class="px-2 py-1 rounded-sm bg-bde-tint text-on-bde-tint font-label text-label-md">NammaHealth SOW</div>
+            </div>
+            <div class="border-r border-outline-variant"></div>
+            <div class="border-r border-outline-variant"></div>
+            <div class="p-1 border-r border-outline-variant">
+              <div class="px-2 py-1 rounded-sm bg-blocker-tint text-on-blocker-tint font-label text-label-md">FinServe Freeze</div>
+            </div>
+            <div class="p-1 border-r border-outline-variant">
+              <div class="px-2 py-1 rounded-sm bg-developers-tint text-on-developers-tint font-label text-label-md">v2.4 Release</div>
+            </div>
+            <div></div>
+          </div>
+
+          <!-- Time Grid (09:00 to 18:00) -->
+          <div class="flex-1 grid grid-cols-8 relative">
+            <!-- Hours Column -->
+            <div class="border-r border-outline-variant divide-y divide-outline-variant font-label text-label-md text-on-surface-variant tabular-nums text-right">
+              <div class="h-16 px-3 pt-1">09:00</div>
+              <div class="h-16 px-3 pt-1">10:00</div>
+              <div class="h-16 px-3 pt-1">11:00</div>
+              <div class="h-16 px-3 pt-1">12:00</div>
+              <div class="h-16 px-3 pt-1">13:00</div>
+              <div class="h-16 px-3 pt-1">14:00</div>
+              <div class="h-16 px-3 pt-1">15:00</div>
+              <div class="h-16 px-3 pt-1">16:00</div>
+              <div class="h-16 px-3 pt-1">17:00</div>
+              <div class="h-16 px-3 pt-1">18:00</div>
+            </div>
+
+            <!-- Sun 13 -->
+            <div class="border-r border-outline-variant divide-y divide-outline-variant">
+              <div class="h-16"></div><div class="h-16"></div><div class="h-16"></div><div class="h-16"></div><div class="h-16"></div>
+              <div class="h-16"></div><div class="h-16"></div><div class="h-16"></div><div class="h-16"></div><div class="h-16"></div>
+            </div>
+
+            <!-- Mon 14 -->
+            <div class="border-r border-outline-variant divide-y divide-outline-variant relative">
+              <div class="h-16"></div><div class="h-16"></div><div class="h-16"></div><div class="h-16"></div><div class="h-16"></div>
+              <div class="h-16"></div><div class="h-16"></div><div class="h-16"></div><div class="h-16"></div><div class="h-16"></div>
+              <button type="button" onclick="inspectEvent(&#39;Weekly All-Hands&#39;, &#39;Mon 14 · 10:00 – 10:45 IST&#39;, &#39;Aarav, Kavita, Priya, Rohan + 8 others&#39;, &#39;Founders&#39;)" class="cal-event cal-founders absolute top-16 inset-x-1 h-14 p-2 rounded-sm bg-founders-tint text-on-founders-tint border-l-4 border-founders text-left">
+                <p class="font-label text-label-md font-semibold">Weekly All-Hands</p>
+                <p class="font-label text-label-md text-on-surface-variant tabular-nums">10:00</p>
+              </button>
+              <button type="button" onclick="inspectEvent(&#39;Pune Logistics Demo&#39;, &#39;Mon 14 · 15:00 – 16:00 IST&#39;, &#39;Vikram Joshi, Priya Nair&#39;, &#39;BDE&#39;)" class="cal-event cal-bde absolute top-96 inset-x-1 h-16 p-2 rounded-sm bg-bde-tint text-on-bde-tint border-l-4 border-bde text-left">
+                <p class="font-label text-label-md font-semibold">Pune Logistics Demo</p>
+                <p class="font-label text-label-md tabular-nums">15:00</p>
+              </button>
+            </div>
+
+            <!-- Tue 15 -->
+            <div class="border-r border-outline-variant divide-y divide-outline-variant relative">
+              <div class="h-16"></div><div class="h-16"></div><div class="h-16"></div><div class="h-16"></div><div class="h-16"></div>
+              <div class="h-16"></div><div class="h-16"></div><div class="h-16"></div><div class="h-16"></div><div class="h-16"></div>
+              <button type="button" onclick="inspectEvent(&#39;RBAC Architecture Review&#39;, &#39;Tue 15 · 11:00 – 12:30 IST&#39;, &#39;Rohan Kulkarni, Ananya Iyer, Siddharth Rao&#39;, &#39;Developers&#39;)" class="cal-event cal-developers absolute top-32 inset-x-1 h-24 p-2 rounded-sm bg-developers-tint text-on-developers-tint border-l-4 border-developers text-left">
+                <p class="font-label text-label-md font-semibold">RBAC Review</p>
+                <p class="font-label text-label-md tabular-nums">11:00 – 12:30</p>
+              </button>
+            </div>
+
+            <!-- Wed 16 -->
+            <div class="border-r border-outline-variant divide-y divide-outline-variant relative">
+              <div class="h-16"></div><div class="h-16"></div><div class="h-16"></div><div class="h-16"></div><div class="h-16"></div>
+              <div class="h-16"></div><div class="h-16"></div><div class="h-16"></div><div class="h-16"></div><div class="h-16"></div>
+              <button type="button" onclick="inspectEvent(&#39;NammaHealth Contract Close&#39;, &#39;Wed 16 · 16:00 – 17:00 IST&#39;, &#39;Priya Nair, Aarav Mehta&#39;, &#39;BDE&#39;)" class="cal-event cal-bde absolute top-[448px] inset-x-1 h-16 p-2 rounded-sm bg-bde-tint text-on-bde-tint border-l-4 border-bde text-left">
+                <p class="font-label text-label-md font-semibold">NammaHealth Close</p>
+                <p class="font-label text-label-md tabular-nums">16:00</p>
+              </button>
+            </div>
+
+            <!-- Thu 17 (Today — Active Column) -->
+            <div class="border-r border-outline-variant divide-y divide-outline-variant relative bg-surface-container-low/50">
+              <div class="h-16"></div><div class="h-16"></div><div class="h-16"></div><div class="h-16"></div><div class="h-16"></div>
+              <div class="h-16"></div><div class="h-16"></div><div class="h-16"></div><div class="h-16"></div><div class="h-16"></div>
+
+              <!-- Current Time Red Line (14:30 IST) -->
+              <div class="absolute top-[352px] inset-x-0 flex items-center z-10 pointer-events-none">
+                <span class="w-2.5 h-2.5 -ml-1.5 rounded-full bg-blocker"></span>
+                <span class="flex-1 h-0.5 bg-blocker"></span>
+              </div>
+
+              <button type="button" onclick="inspectEvent(&#39;Kaveri Retainer Follow-up&#39;, &#39;Thu 17 · 10:00 – 11:00 IST&#39;, &#39;Sneha Reddy, Priya Nair&#39;, &#39;BDE&#39;)" class="cal-event cal-bde absolute top-16 inset-x-1 h-16 p-2 rounded-sm bg-bde-tint text-on-bde-tint border-l-4 border-bde text-left">
+                <p class="font-label text-label-md font-semibold">Kaveri Retainer</p>
+                <p class="font-label text-label-md tabular-nums">10:00 – 11:00</p>
+              </button>
+
+              <button type="button" onclick="inspectEvent(&#39;FinServe Billing PR Review&#39;, &#39;Thu 17 · 14:00 – 15:00 IST&#39;, &#39;Rohan Kulkarni, Ananya Iyer&#39;, &#39;Developers&#39;)" class="cal-event cal-developers absolute top-80 inset-x-1 h-16 p-2 rounded-sm bg-developers-tint text-on-developers-tint border-l-4 border-developers text-left">
+                <p class="font-label text-label-md font-semibold">FinServe PR Review</p>
+                <p class="font-label text-label-md tabular-nums">14:00 – 15:00</p>
+              </button>
+
+              <button type="button" onclick="inspectEvent(&#39;Razorpay Webhook Unblock&#39;, &#39;Thu 17 · 17:00 – 17:45 IST&#39;, &#39;Ananya Iyer, Aarav Mehta&#39;, &#39;Blockers&#39;)" class="cal-event cal-blocker absolute top-[512px] inset-x-1 h-14 p-2 rounded-sm bg-blocker-tint text-on-blocker-tint border-l-4 border-blocker text-left">
+                <p class="font-label text-label-md font-semibold">Webhook Unblock</p>
+                <p class="font-label text-label-md tabular-nums">17:00</p>
+              </button>
+            </div>
+
+            <!-- Fri 18 -->
+            <div class="border-r border-outline-variant divide-y divide-outline-variant relative">
+              <div class="h-16"></div><div class="h-16"></div><div class="h-16"></div><div class="h-16"></div><div class="h-16"></div>
+              <div class="h-16"></div><div class="h-16"></div><div class="h-16"></div><div class="h-16"></div><div class="h-16"></div>
+              <button type="button" onclick="inspectEvent(&#39;BlueDart Vendor Follow-up&#39;, &#39;Fri 18 · 11:00 – 11:45 IST&#39;, &#39;Vikram Joshi&#39;, &#39;BDE&#39;)" class="cal-event cal-bde absolute top-32 inset-x-1 h-14 p-2 rounded-sm bg-bde-tint text-on-bde-tint border-l-4 border-bde text-left">
+                <p class="font-label text-label-md font-semibold">BlueDart Call</p>
+                <p class="font-label text-label-md tabular-nums">11:00</p>
+              </button>
+              <button type="button" onclick="inspectEvent(&#39;Friday Ship &amp; Retro&#39;, &#39;Fri 18 · 17:00 – 18:00 IST&#39;, &#39;Everyone (12 people)&#39;, &#39;Founders&#39;)" class="cal-event cal-founders absolute top-[512px] inset-x-1 h-16 p-2 rounded-sm bg-founders-tint text-on-founders-tint border-l-4 border-founders text-left">
+                <p class="font-label text-label-md font-semibold">Friday Ship</p>
+                <p class="font-label text-label-md tabular-nums">17:00</p>
+              </button>
+            </div>
+
+            <!-- Sat 19 -->
+            <div class="divide-y divide-outline-variant">
+              <div class="h-16"></div><div class="h-16"></div><div class="h-16"></div><div class="h-16"></div><div class="h-16"></div>
+              <div class="h-16"></div><div class="h-16"></div><div class="h-16"></div><div class="h-16"></div><div class="h-16"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- MONTH VIEW (Hidden on load) -->
+        <section id="cal-month" hidden class="flex-1 flex flex-col">
+          <div class="grid grid-cols-7 border-b border-outline-variant bg-surface-container-low text-center font-label text-label-md text-on-surface-variant py-2">
+            <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+          </div>
+          <div id="full-month-grid" class="flex-1 grid grid-cols-7 auto-rows-fr divide-x divide-y divide-outline-variant"></div>
+        </section>
+
+        <!-- DAY VIEW (Hidden on load) -->
+        <section id="cal-day" hidden class="flex-1 p-gutter-xl flex flex-col gap-gutter-md max-w-3xl">
+          <h2 class="font-headline text-title-lg text-on-surface">Thursday, 17 December 2026</h2>
+          <div class="divide-y divide-outline-variant border-y border-outline-variant">
+            <div class="py-4 flex items-center justify-between gap-4">
+              <div>
+                <p class="font-label text-label-md text-on-bde-tint">BDE · 10:00 – 11:00 IST</p>
+                <p class="font-headline text-title-md text-on-surface">Kaveri Retainer Follow-up</p>
+                <p class="font-body text-body-md text-on-surface-variant">Sneha Reddy, Priya Nair</p>
+              </div>
+              <a href="../video-call/VideoCall.html" class="px-3.5 py-2 rounded-sm border border-outline-variant font-label text-label-md">Join call</a>
+            </div>
+            <div class="py-4 flex items-center justify-between gap-4">
+              <div>
+                <p class="font-label text-label-md text-on-developers-tint">Developers · 14:00 – 15:00 IST</p>
+                <p class="font-headline text-title-md text-on-surface">FinServe Billing PR Review</p>
+                <p class="font-body text-body-md text-on-surface-variant">Rohan Kulkarni, Ananya Iyer</p>
+              </div>
+              <a href="../video-call/VideoCall.html" class="px-3.5 py-2 rounded-sm border border-outline-variant font-label text-label-md">Join call</a>
+            </div>
+            <div class="py-4 flex items-center justify-between gap-4">
+              <div>
+                <p class="font-label text-label-md text-on-blocker-tint">Blocker · 17:00 – 17:45 IST</p>
+                <p class="font-headline text-title-md text-on-surface">Razorpay Webhook Unblock</p>
+                <p class="font-body text-body-md text-on-surface-variant">Ananya Iyer, Aarav Mehta</p>
+              </div>
+              <a href="../video-call/VideoCall.html" class="px-3.5 py-2 rounded-sm bg-primary text-on-primary font-label text-label-md">Join call</a>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Floating Event Inspector (Hidden on load) -->
+    <aside id="event-inspector" hidden class="fixed right-8 bottom-8 w-96 bg-surface border border-outline rounded-md shadow-2xl p-gutter-lg z-30 flex flex-col gap-3">
+      <div class="flex items-center justify-between">
+        <span id="ev-cal" class="px-2.5 py-0.5 rounded-sm bg-surface-container text-on-surface font-label text-label-md"></span>
+        <button type="button" onclick="document.getElementById(&#39;event-inspector&#39;).hidden=true" aria-label="Close">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+      <h3 id="ev-title" class="font-headline text-title-lg text-on-surface"></h3>
+      <p id="ev-time" class="font-label text-label-md text-on-surface-variant tabular-nums"></p>
+      <p id="ev-people" class="font-body text-body-md text-on-surface"></p>
+      <div class="pt-2 flex items-center gap-3">
+        <a href="../video-call/VideoCall.html" class="px-4 py-2 rounded-sm bg-primary text-on-primary font-label text-label-md">Join video call</a>
+      </div>
+    </aside>
+
+    <!-- New Event Modal (Hidden on load) -->
+    <div id="new-event-modal" hidden class="fixed inset-0 bg-founders/60 flex items-center justify-center p-gutter-md z-30">
+      <div class="w-full max-w-md bg-surface rounded-md p-gutter-lg shadow-2xl flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between">
+          <h2 class="font-headline text-title-lg text-on-surface">New team event</h2>
+          <button type="button" onclick="document.getElementById(&#39;new-event-modal&#39;).hidden=true" aria-label="Close">
+            <span class="material-symbols-outlined text-[20px]">close</span>
+          </button>
+        </div>
+        <input type="text" placeholder="Event title (e.g. NammaHealth Kickoff)" class="px-3.5 py-2.5 rounded-sm border border-outline-variant text-body-lg">
+        <div class="grid grid-cols-2 gap-3">
+          <input type="date" value="2026-12-17" class="px-3 py-2 rounded-sm border border-outline-variant text-body-md tabular-nums">
+          <input type="time" value="16:00" class="px-3 py-2 rounded-sm border border-outline-variant text-body-md tabular-nums">
+        </div>
+        <select class="px-3.5 py-2.5 rounded-sm border border-outline-variant text-body-md">
+          <option>Founders</option>
+          <option>BDE</option>
+          <option>Developers</option>
+        </select>
+        <button type="button" onclick="document.getElementById(&#39;new-event-modal&#39;).hidden=true" class="px-4 py-2.5 rounded-sm bg-primary text-on-primary font-label text-label-lg">Add to calendar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Mini Month (Dec 2026 starts on Tuesday, 31 days)
+    const mini = document.getElementById('mini-month-days');
+    let miniHtml = '<span></span><span></span>';
+    for (let d = 1; d <= 31; d++) {
+      const active = d === 17 ? 'bg-founders text-on-founders rounded-full font-semibold' : 'text-on-surface hover:bg-surface-container rounded-full';
+      miniHtml += `<button type="button" class="w-7 h-7 mx-auto flex items-center justify-center ${active}">${d}</button>`;
+    }
+    mini.innerHTML = miniHtml;
+
+    // Full Month Grid
+    const full = document.getElementById('full-month-grid');
+    let fullHtml = '<div class="p-2 bg-surface-container-low"></div><div class="p-2 bg-surface-container-low"></div>';
+    const monthEvents = {
+      14: '<div class="mt-1 px-1.5 py-0.5 rounded-sm bg-founders-tint text-on-founders-tint font-label text-label-md">All-Hands</div>',
+      16: '<div class="mt-1 px-1.5 py-0.5 rounded-sm bg-bde-tint text-on-bde-tint font-label text-label-md">NammaHealth</div>',
+      17: '<div class="mt-1 px-1.5 py-0.5 rounded-sm bg-blocker-tint text-on-blocker-tint font-label text-label-md">Webhook Unblock</div>',
+      18: '<div class="mt-1 px-1.5 py-0.5 rounded-sm bg-developers-tint text-on-developers-tint font-label text-label-md">v2.4 Release</div>',
+      25: '<div class="mt-1 px-1.5 py-0.5 rounded-sm bg-online-tint text-on-online-tint font-label text-label-md">Christmas</div>'
+    };
+    for (let d = 1; d <= 31; d++) {
+      const numCls = d === 17 ? 'inline-flex items-center justify-center w-6 h-6 rounded-full bg-founders text-on-founders' : 'text-on-surface';
+      fullHtml += `<div class="p-2 min-h-[96px] font-label text-label-md tabular-nums"><span class="${numCls}">${d}</span>${monthEvents[d] || ''}</div>`;
+    }
+    full.innerHTML = fullHtml;
+
+    function setView(v) {
+      document.getElementById('cal-week').hidden = v !== 'week';
+      document.getElementById('cal-month').hidden = v !== 'month';
+      document.getElementById('cal-day').hidden = v !== 'day';
+      ['day', 'week', 'month'].forEach(k => {
+        document.getElementById(`view-${k}`).className = k === v
+          ? 'px-3.5 py-1 rounded-sm bg-surface text-on-surface border border-outline-variant font-label text-label-md'
+          : 'px-3.5 py-1 rounded-sm font-label text-label-md text-on-surface-variant hover:text-on-surface';
+      });
+    }
+
+    function toggleCal(cls, show) {
+      document.querySelectorAll(`.cal-${cls}`).forEach(el => { el.hidden = !show; });
+    }
+
+    function inspectEvent(title, time, people, cal) {
+      document.getElementById('ev-title').textContent = title;
+      document.getElementById('ev-time').textContent = time;
+      document.getElementById('ev-people').textContent = people;
+      document.getElementById('ev-cal').textContent = cal;
+      document.getElementById('event-inspector').hidden = false;
+    }
+  </script>
+
+
+</body></html>

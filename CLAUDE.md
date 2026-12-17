@@ -1,0 +1,68 @@
+# ContractToCode Team Hub
+
+Private internal web app for the ContractToCode agency (3–4 people now, ~15 later). Timezone: Asia/Kolkata (all "day" logic uses IST).
+Full plan: `PLAN.md`. Screen specs: `design/SCREENS.md`.
+
+## Progress
+
+- [x] Section 1: designs extracted to `/design`, SCREENS.md, skills audited, owner answered questions (17 Dec 2026)
+- [ ] Plan v2 approved by owner → then install skills
+- [x] Stage A: tokens, components, setup/login, people & roles, design-preview screenshots of new screens (built 17 Dec 2026, awaiting owner approval)
+- [ ] Stage B: my day, founder dashboard, section page
+- [ ] Stage C: first deployment (domain confirmed by owner before this stage)
+- [ ] Stage D: leads & clients, tasks, calendar
+- [ ] Stage E: chat
+- [ ] Stage F: calls
+- [ ] Stage G: final audit and polish
+
+Stop after each stage for owner approval. Never write app code before the plan is approved.
+
+## Stack
+
+MongoDB Atlas M0 + Mongoose · Express · React + Vite · Node LTS · TypeScript · Socket.IO · LiveKit Cloud (free) ·
+TanStack Query · Zod · Tailwind (tokens from `/design`) · motion/react · GSAP (3 moments only) · Playwright + axe-core (dev only).
+One repo: `/client`, `/server`, `/shared`. Express serves the built client. Ask before adding any other large library.
+
+## Commands
+
+- `npm run dev` — API on :3000 (in-memory MongoDB, sample people, password in `server/src/dev/seed.ts`) + Vite on http://localhost:5173. Design preview: `/design-preview` (dev only).
+- `npm run check` — typecheck (shared, server, client) + ESLint + server tests (Vitest, real Mongo in memory).
+- `npm run e2e` — builds the client, then Playwright + axe-core on every screen; screenshots at 390/768/1440 go to `screenshots/stage-a/`.
+- `npm run build` / `npm start` — production client build; Express serves it (needs `.env`: MONGODB_URI, APP_ORIGIN, SETUP_TOKEN).
+- `npm run icons -w client` — regenerate the Material Symbols subset after adding an icon name to `client/scripts/gen-icons.mjs`.
+- Node 26 runs server `.ts` directly (type stripping): import with `.ts` extensions, no enums or parameter properties. Mongo filters with `$` operators built by our code must be wrapped in `mongoose.trusted()` (sanitizeFilter is on).
+
+## Design rules
+
+- `/design` screens are the final authority. Exported HTML is for measurement only.
+- Screens I design myself (leads, quick-add, close deal, mobile tasks/people/section/chat list, More, Join bar, task detail) go to the owner as screenshots from the dev-only `/design-preview` route **before** wiring to real data.
+- Remove demo controls: no BDE/Developers toggle (role decides My day), no 2/6/15 switch (call grid adapts), no "(soon)" chips (only existing sections).
+- Mobile bottom bar, labelled: Founders = Dashboard, Tasks, Chat, People (Clients, My update, Calendar one tap away on Dashboard). BDE = My day, Leads, Chat, More. Developer = My day, Tasks, Chat, More.
+- Calls start from Chat. A live call shows a Join bar on every screen.
+- Adding a lead on a phone must take under 15 seconds.
+- Match at 1440px and 390px; all sizes between must work. Every state: empty, loading, error, offline, hover, focus, disabled, long names, 1 and 15 people.
+- No gradients, glass, glows, card stacks, extra pills, or text under 13px.
+- Motion: motion/react for page changes, panels, lists, drag, floating call window. GSAP only for login entrance, first dashboard load each day, "update posted". Never both on one element. 150–250 ms normally, under 800 ms special. Transform/opacity only. Respect reduced motion. Never block input.
+- A11y fixes to your screens: form-control border `#8E8D93`, visible 2px focus ring, non-colour cue on posting-grid dots.
+- Conflict order: security > screens > accessibility > performance > skills.
+
+## Permission rules
+
+- Roles in `/shared/roles.ts`. Founder: everything. Co-founder: everything except create, change, reset the password of, or remove a Founder.
+- BDE / Developer: own section's updates, tasks, chat, calendar; company chat; DMs; work assigned to them. Only existing sections are shown.
+- Update replies: visible only to the update's owner and founders; owner gets a notification. "Discuss in chat" posts to the section channel only when a founder chooses it.
+- Enforce on the server for REST, Socket.IO rooms and LiveKit tokens, through one policy module. Never trust the client.
+- Add person: Name, Email, Role → temporary password shown once with Copy; no emails; must be changed at first login; expires after 48 h unused.
+- Deactivating a user kills their sessions, sockets and call access immediately.
+
+## Security
+
+argon2id passwords, httpOnly secure session cookies, CSRF, login rate limits, Zod on every input, Mongo injection guard, audit log for admin actions. Secrets only in env vars.
+
+## Hosting (Stage C)
+
+Lightsail Mumbai 2 GB, `hub.<owner's domain>`, Caddy HTTPS, systemd restart, Atlas allowlisted to server IP only. Daily mongodump encrypted with `age` → Backblaze B2 (owner creates account), keep 14 daily copies, tested restore. AWS billing alert. No other paid service without asking.
+
+## Definition of done (every stage)
+
+Typecheck, lint, tests (incl. BDE cannot reach Dev/Founder data via API, sockets, calls) → Playwright screenshots at 390/768/1440 compared with `/design` (at least 2 passes) → axe-core on every screen → review skills → separate subagent security/bug review → commit → update this file → plain-language report with screenshots. Never claim something works without testing it; no fake buttons or placeholders.

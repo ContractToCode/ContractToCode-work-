@@ -1,0 +1,94 @@
+import express, { type Express } from 'express';
+import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
+import { rateLimit } from 'express-rate-limit';
+import path from 'node:path';
+import fs from 'node:fs';
+import type { Env } from './config/env.ts';
+import { HttpError, apiNotFound, errorHandler } from './http/errors.ts';
+import { loadSession, sameOrigin } from './auth/middleware.ts';
+import { cookieConfig } from './auth/sessions.ts';
+import { authRoutes } from './modules/auth/routes.ts';
+import { peopleRoutes } from './modules/people/routes.ts';
+import type { Realtime } from './realtime/io.ts';
+
+export interface AppOptions {
+  env: Env;
+  realtime: Realtime;
+}
+
+export function createApp({ env, realtime }: AppOptions): Express {
+  const app = express();
+  const production = env.NODE_ENV === 'production';
+  const cookie = cookieConfig(production);
+
+  app.disable('x-powered-by');
+  app.set('trust proxy', env.TRUST_PROXY);
+
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        useDefaults: true,
+        directives: {
+          'default-src': ["'self'"],
+          'script-src': ["'self'"],
+          'style-src': ["'self'"],
+          'img-src': ["'self'", 'data:', 'blob:'],
+          'font-src': ["'self'"],
+          'connect-src': ["'self'", env.APP_ORIGIN.replace(/^http/, 'ws')],
+          'frame-ancestors': ["'none'"],
+          'form-action': ["'self'"],
+          'object-src': ["'none'"],
+          'upgrade-insecure-requests': production ? [] : null,
+        },
+      },
+      strictTransportSecurity: production ? { maxAge: 31_536_000, includeSubDomains: true } : false,
+      crossOriginEmbedderPolicy: false,
+    }),
+  );
+
+  const api = express.Router();
+  api.use(express.json({ limit: '100kb' }));
+  api.use(cookieParser());
+  api.use(sameOrigin(env.APP_ORIGIN));
+  api.use(
+    rateLimit({
+      windowMs: 60_000,
+      limit: env.NODE_ENV === 'test' ? 100_000 : 600,
+      standardHeaders: 'draft-8',
+      legacyHeaders: false,
+      handler: (_req, _res, next) =>
+        next(new HttpError(429, 'RATE_LIMIT', 'Slow down a little and try again.')),
+    }),
+  );
+  api.use((_req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
+  });
+  api.use(loadSession(cookie));
+  api.use(
+    '/auth',
+    authRoutes({ cookie, realtime, setupToken: env.SETUP_TOKEN, rateLimit: env.NODE_ENV !== 'test' }),
+  );
+  api.use('/people', peopleRoutes(realtime));
+  api.get('/health', (_req, res) => void res.json({ ok: true }));
+  api.use(apiNotFound);
+  api.use(errorHandler);
+  app.use('/api', api);
+
+  // Built React app (production and e2e). In development Vite serves the client.
+  const dist = env.CLIENT_DIST ?? path.resolve(import.meta.dirname, '../../client/dist');
+  if (fs.existsSync(path.join(dist, 'index.html'))) {
+    app.use(
+      '/assets',
+      express.static(path.join(dist, 'assets'), { immutable: true, maxAge: '1y', fallthrough: false }),
+    );
+    app.use(express.static(dist, { index: false, maxAge: '1h' }));
+    const indexHtml = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
+    app.get(/^(?!\/api\/|\/socket\.io\/).*/, (_req, res) => {
+      res.set('Cache-Control', 'no-cache').type('html').send(indexHtml);
+    });
+  }
+  app.use(errorHandler);
+  return app;
+}

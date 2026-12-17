@@ -1,0 +1,221 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login — ContractToCode Team Hub</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#15161A',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#F1F0F6',
+        'on-primary-container': '#15161A',
+        'surface': '#FFFFFF',
+        'on-surface': '#15161A',
+        'surface-container-low': '#F8F8FA',
+        'surface-container': '#F1F0F6',
+        'surface-container-high': '#E8E7EE',
+        'on-surface-variant': '#5E5E63',
+        'outline': '#C7C6CB',
+        'outline-variant': '#E3E2E7',
+        'founders': '#15161A',
+        'on-founders': '#FFFFFF',
+        'founders-tint': '#F1F0F6',
+        'on-founders-tint': '#15161A',
+        'bde': '#E8590C',
+        'on-bde': '#15161A',
+        'bde-strong': '#A63B00',
+        'on-bde-strong': '#FFFFFF',
+        'bde-tint': '#FFEDE7',
+        'on-bde-tint': '#591C00',
+        'developers': '#1F4BFF',
+        'on-developers': '#FFFFFF',
+        'developers-tint': '#F0EFFF',
+        'on-developers-tint': '#00208F',
+        'design': '#0F766E',
+        'on-design': '#FFFFFF',
+        'design-tint': '#CCFBF1',
+        'on-design-tint': '#134E4A',
+        'marketing': '#B45309',
+        'on-marketing': '#FFFFFF',
+        'marketing-tint': '#FEF3C7',
+        'on-marketing-tint': '#78350F',
+        'hr': '#BE185D',
+        'on-hr': '#FFFFFF',
+        'hr-tint': '#FCE7F3',
+        'on-hr-tint': '#831843',
+        'blocker': '#DC2626',
+        'on-blocker': '#FFFFFF',
+        'blocker-tint': '#FFEDEA',
+        'on-blocker-tint': '#93000A',
+        'online': '#15803D',
+        'on-online': '#FFFFFF',
+        'online-tint': '#DCFCE7',
+        'on-online-tint': '#14532D',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Figtree"', 'sans-serif'],
+        'headline': ['"Figtree"', 'sans-serif'],
+        'title': ['"Figtree"', 'sans-serif'],
+        'body': ['"Figtree"', 'sans-serif'],
+        'label': ['"Figtree"', 'sans-serif'],
+        'metric': ['"Figtree"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'metric-xl': ['40px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'metric-xl-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@400,0&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] grid grid-cols-1 lg:grid-cols-12" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Left calm studio panel -->
+    <aside class="lg:col-span-5 bg-founders text-on-founders p-gutter-xl lg:p-section flex flex-col justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-sm bg-surface text-on-surface flex items-center justify-center">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">hub</span>
+        </div>
+        <span class="font-headline text-title-md text-on-founders">ContractToCode</span>
+      </div>
+
+      <div class="flex flex-col gap-gutter-lg max-w-md py-section">
+        <h1 class="font-display text-display-lg text-on-founders text-balance">
+          One quiet place for daily updates, tasks, chat, and calls.
+        </h1>
+        <p class="font-body text-body-lg text-outline">
+          Private workspace for our 12-person studio in Bengaluru &amp; Pune. Every section carries its own colour so you always know where you are.
+        </p>
+
+        <div class="flex flex-wrap items-center gap-3 pt-gutter-sm">
+          <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-sm bg-surface text-on-surface font-label text-label-md">
+            <span class="w-2.5 h-2.5 rounded-full bg-founders" aria-hidden="true"></span>
+            Founders
+          </span>
+          <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-sm bg-bde-tint text-on-bde-tint font-label text-label-md">
+            <span class="w-2.5 h-2.5 rounded-full bg-bde" aria-hidden="true"></span>
+            BDE
+          </span>
+          <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-sm bg-developers-tint text-on-developers-tint font-label text-label-md">
+            <span class="w-2.5 h-2.5 rounded-full bg-developers" aria-hidden="true"></span>
+            Developers
+          </span>
+        </div>
+      </div>
+
+      <p class="font-label text-label-md text-outline">Private internal workspace · ContractToCode</p>
+    </aside>
+
+    <!-- Right Sign-In & First-Time Password Setup -->
+    <main class="lg:col-span-7 bg-surface flex items-center justify-center p-gutter-xl lg:p-section">
+      <div class="w-full max-w-md flex flex-col gap-gutter-lg">
+        <div class="inline-flex p-1 rounded bg-surface-container-low border border-outline-variant self-start" role="tablist">
+          <button type="button" id="tab-signin" onclick="setLoginMode(&#39;signin&#39;)" class="px-4 py-2 rounded-sm bg-surface text-on-surface font-label text-label-lg border border-outline-variant">Sign in</button>
+          <button type="button" id="tab-first" onclick="setLoginMode(&#39;first&#39;)" class="px-4 py-2 rounded-sm text-on-surface-variant font-label text-label-lg">First-time setup</button>
+        </div>
+
+        <form id="form-signin" action="../founder-dashboard/FounderDashboard.html" method="get" class="flex flex-col gap-gutter-md">
+          <div>
+            <h2 class="font-headline text-headline-lg text-on-surface">Sign in</h2>
+            <p class="font-body text-body-lg text-on-surface-variant pt-1">Use your ContractToCode work email and password.</p>
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label for="s-email" class="font-label text-label-lg text-on-surface">Work email</label>
+            <input id="s-email" type="email" value="aarav@contracttocode.in" required class="px-3.5 py-2.5 rounded-sm border border-outline-variant bg-surface text-body-lg text-on-surface focus:border-primary focus:ring-0">
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label for="s-pass" class="font-label text-label-lg text-on-surface">Password</label>
+            <input id="s-pass" type="password" value="••••••••••••" required class="px-3.5 py-2.5 rounded-sm border border-outline-variant bg-surface text-body-lg text-on-surface focus:border-primary focus:ring-0">
+          </div>
+          <button type="submit" class="mt-2 px-5 py-3 rounded-sm bg-primary text-on-primary font-label text-label-lg hover:opacity-90">Sign in to Team Hub</button>
+        </form>
+
+        <form id="form-first" hidden action="../founder-dashboard/FounderDashboard.html" method="get" class="flex flex-col gap-gutter-md">
+          <div>
+            <h2 class="font-headline text-headline-lg text-on-surface">Set your new password</h2>
+            <p class="font-body text-body-lg text-on-surface-variant pt-1">First-time users: replace your temporary invite password.</p>
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label for="f-email" class="font-label text-label-lg text-on-surface">Work email</label>
+            <input id="f-email" type="email" value="priya@contracttocode.in" required class="px-3.5 py-2.5 rounded-sm border border-outline-variant bg-surface text-body-lg text-on-surface focus:border-primary focus:ring-0">
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label for="f-pass" class="font-label text-label-lg text-on-surface">New password</label>
+            <input id="f-pass" type="password" placeholder="At least 10 characters" required class="px-3.5 py-2.5 rounded-sm border border-outline-variant bg-surface text-body-lg text-on-surface focus:border-primary focus:ring-0">
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label for="f-confirm" class="font-label text-label-lg text-on-surface">Confirm new password</label>
+            <input id="f-confirm" type="password" placeholder="Repeat new password" required class="px-3.5 py-2.5 rounded-sm border border-outline-variant bg-surface text-body-lg text-on-surface focus:border-primary focus:ring-0">
+          </div>
+          <button type="submit" class="mt-2 px-5 py-3 rounded-sm bg-primary text-on-primary font-label text-label-lg hover:opacity-90">Save password &amp; continue</button>
+        </form>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    function setLoginMode(mode) {
+      const s = mode === 'signin';
+      document.getElementById('form-signin').hidden = !s;
+      document.getElementById('form-first').hidden = s;
+      document.getElementById('tab-signin').className = s ? 'px-4 py-2 rounded-sm bg-surface text-on-surface font-label text-label-lg border border-outline-variant' : 'px-4 py-2 rounded-sm text-on-surface-variant font-label text-label-lg';
+      document.getElementById('tab-first').className = !s ? 'px-4 py-2 rounded-sm bg-surface text-on-surface font-label text-label-lg border border-outline-variant' : 'px-4 py-2 rounded-sm text-on-surface-variant font-label text-label-lg';
+    }
+  </script>
+
+
+</body></html>

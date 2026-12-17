@@ -1,0 +1,198 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mobile — Video Call — ContractToCode Team Hub</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#15161A',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#F1F0F6',
+        'on-primary-container': '#15161A',
+        'surface': '#FFFFFF',
+        'on-surface': '#15161A',
+        'surface-container-low': '#F8F8FA',
+        'surface-container': '#F1F0F6',
+        'surface-container-high': '#E8E7EE',
+        'on-surface-variant': '#5E5E63',
+        'outline': '#C7C6CB',
+        'outline-variant': '#E3E2E7',
+        'founders': '#15161A',
+        'on-founders': '#FFFFFF',
+        'founders-tint': '#F1F0F6',
+        'on-founders-tint': '#15161A',
+        'bde': '#E8590C',
+        'on-bde': '#15161A',
+        'bde-strong': '#A63B00',
+        'on-bde-strong': '#FFFFFF',
+        'bde-tint': '#FFEDE7',
+        'on-bde-tint': '#591C00',
+        'developers': '#1F4BFF',
+        'on-developers': '#FFFFFF',
+        'developers-tint': '#F0EFFF',
+        'on-developers-tint': '#00208F',
+        'design': '#0F766E',
+        'on-design': '#FFFFFF',
+        'design-tint': '#CCFBF1',
+        'on-design-tint': '#134E4A',
+        'marketing': '#B45309',
+        'on-marketing': '#FFFFFF',
+        'marketing-tint': '#FEF3C7',
+        'on-marketing-tint': '#78350F',
+        'hr': '#BE185D',
+        'on-hr': '#FFFFFF',
+        'hr-tint': '#FCE7F3',
+        'on-hr-tint': '#831843',
+        'blocker': '#DC2626',
+        'on-blocker': '#FFFFFF',
+        'blocker-tint': '#FFEDEA',
+        'on-blocker-tint': '#93000A',
+        'online': '#15803D',
+        'on-online': '#FFFFFF',
+        'online-tint': '#DCFCE7',
+        'on-online-tint': '#14532D',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '40px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Figtree"', 'sans-serif'],
+        'headline': ['"Figtree"', 'sans-serif'],
+        'title': ['"Figtree"', 'sans-serif'],
+        'body': ['"Figtree"', 'sans-serif'],
+        'label': ['"Figtree"', 'sans-serif'],
+        'metric': ['"Figtree"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['18px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'metric-xl': ['40px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'metric-xl-mobile': ['32px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@400,0&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] flex flex-col justify-between bg-surface p-gutter-md" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <header class="flex items-center justify-between pb-3 border-b border-outline-variant">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-developers"></span>
+        <h1 class="font-headline text-title-md text-on-surface">#developers</h1>
+      </div>
+      <span class="font-label text-label-md text-on-surface-variant tabular-nums">6 in call · 18:24</span>
+    </header>
+
+    <main class="grid grid-cols-2 gap-gutter-sm my-gutter-md flex-1">
+      <div class="rounded-md bg-surface-container-low border-2 border-developers p-3 flex flex-col justify-between">
+        <div class="flex justify-end"><span class="material-symbols-outlined text-[16px] text-developers">graphic_eq</span></div>
+        <div class="flex justify-center py-4">
+          <div class="w-12 h-12 rounded-full bg-developers-tint text-on-developers-tint ring-2 ring-developers flex items-center justify-center font-label text-label-lg">RK</div>
+        </div>
+        <span class="font-label text-label-md text-on-surface">Rohan K.</span>
+      </div>
+
+      <div class="rounded-md bg-surface-container-low border border-outline-variant p-3 flex flex-col justify-between">
+        <div></div>
+        <div class="flex justify-center py-4">
+          <div class="w-12 h-12 rounded-full bg-developers-tint text-on-developers-tint ring-2 ring-developers flex items-center justify-center font-label text-label-lg">AI</div>
+        </div>
+        <span class="font-label text-label-md text-on-surface">Ananya I.</span>
+      </div>
+
+      <div class="rounded-md bg-surface-container-low border border-outline-variant p-3 flex flex-col justify-between">
+        <div></div>
+        <div class="flex justify-center py-4">
+          <div class="w-12 h-12 rounded-full bg-developers-tint text-on-developers-tint ring-2 ring-developers flex items-center justify-center font-label text-label-lg">SRa</div>
+        </div>
+        <span class="font-label text-label-md text-on-surface">Siddharth R.</span>
+      </div>
+
+      <div class="rounded-md bg-surface-container-low border border-outline-variant p-3 flex flex-col justify-between">
+        <div></div>
+        <div class="flex justify-center py-4">
+          <div class="w-12 h-12 rounded-full bg-developers-tint text-on-developers-tint ring-2 ring-developers flex items-center justify-center font-label text-label-lg">MK</div>
+        </div>
+        <span class="font-label text-label-md text-on-surface">Meera K.</span>
+      </div>
+
+      <div class="rounded-md bg-surface-container-low border border-outline-variant p-3 flex flex-col justify-between">
+        <div></div>
+        <div class="flex justify-center py-4">
+          <div class="w-12 h-12 rounded-full bg-founders-tint text-on-founders-tint ring-2 ring-founders flex items-center justify-center font-label text-label-lg">AM</div>
+        </div>
+        <span class="font-label text-label-md text-on-surface">Aarav M.</span>
+      </div>
+
+      <div class="rounded-md bg-surface-container-low border border-outline-variant p-3 flex flex-col justify-between">
+        <div></div>
+        <div class="flex justify-center py-4">
+          <div class="w-12 h-12 rounded-full bg-bde-tint text-on-bde-tint ring-2 ring-bde flex items-center justify-center font-label text-label-lg">PN</div>
+        </div>
+        <span class="font-label text-label-md text-on-surface">Priya N.</span>
+      </div>
+    </main>
+
+    <footer class="pt-3 border-t border-outline-variant flex items-center justify-around">
+      <button type="button" onclick="this.querySelector(&#39;span&#39;).textContent = this.querySelector(&#39;span&#39;).textContent === &#39;mic&#39; ? &#39;mic_off&#39; : &#39;mic&#39;" aria-label="Toggle microphone" class="w-12 h-12 rounded-full border border-outline-variant flex items-center justify-center">
+        <span class="material-symbols-outlined text-[22px]">mic</span>
+      </button>
+      <button type="button" onclick="this.querySelector(&#39;span&#39;).textContent = this.querySelector(&#39;span&#39;).textContent === &#39;videocam&#39; ? &#39;videocam_off&#39; : &#39;videocam&#39;" aria-label="Toggle camera" class="w-12 h-12 rounded-full border border-outline-variant flex items-center justify-center">
+        <span class="material-symbols-outlined text-[22px]">videocam</span>
+      </button>
+      <a href="../mobile-chat/MobileChat.html" aria-label="Leave call" class="w-14 h-12 rounded-full bg-blocker text-on-blocker flex items-center justify-center">
+        <span class="material-symbols-outlined text-[22px]">call_end</span>
+      </a>
+    </footer>
+  </div>
+
+
+</body></html>
