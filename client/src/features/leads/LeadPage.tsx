@@ -51,6 +51,7 @@ export function LeadPage({ me }: { me: Me }) {
   return (
     <AppFrame
       me={me}
+      title={lead?.company ?? 'Lead'}
       tone="founders"
       hero={
         <div className="flex min-w-0 flex-col gap-3">

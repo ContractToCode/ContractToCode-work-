@@ -87,6 +87,7 @@ export function CalendarPage({ me }: { me: Me }) {
   return (
     <AppFrame
       me={me}
+      title="Calendar"
       tone="founders"
       heroMobileOnly
       bleed

@@ -43,7 +43,7 @@ export function PostingGrid({ grid, today }: { grid: Grid; today: string }) {
     <div>
       <div
         ref={scroller}
-        className="-mx-4 overflow-x-auto px-4 lg:mx-0 lg:px-0"
+        className="relative -mx-4 overflow-x-auto px-4 lg:mx-0 lg:px-0"
         tabIndex={0}
         role="region"
         aria-label="14-day posting grid, scrolls sideways"

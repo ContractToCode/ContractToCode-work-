@@ -1,5 +1,12 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 
+/** The browser tab, the history list and screen readers say which page this is. */
+export function usePageTitle(title: string): void {
+  useEffect(() => {
+    document.title = `${title} · Team Hub`;
+  }, [title]);
+}
+
 function subscribeOnline(cb: () => void) {
   window.addEventListener('online', cb);
   window.addEventListener('offline', cb);
@@ -43,3 +50,6 @@ export function useMediaQuery(query: string): boolean {
 
 /** Desktop layout (top bar) from 1024px, mobile layout (bottom bar) below — same as the screens. */
 export const useIsDesktop = () => useMediaQuery('(min-width: 1024px)');
+
+/** Forms next to the brand panel start in the first field. On a phone that would hide the top and open the keyboard. */
+export const startInField = (): boolean => window.matchMedia('(min-width: 1024px)').matches;

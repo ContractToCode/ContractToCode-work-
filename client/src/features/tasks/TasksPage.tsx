@@ -181,6 +181,7 @@ export function TasksPage({ me }: { me: Me }) {
   return (
     <AppFrame
       me={me}
+      title="Tasks board"
       tone={founder ? 'founders' : me.section}
       hero={
         <>

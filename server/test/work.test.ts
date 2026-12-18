@@ -99,6 +99,20 @@ describe('Leads & clients', () => {
     expect((await priya.get(`/api/leads/${id}`)).body.lead.nextFollowUp).toBeNull();
   });
 
+  it('two people closing the same deal at once: one wins, the other is told', async () => {
+    const { priya, id } = await newLead();
+    const vikram = await login('vikram');
+    const deal = { advancePaid: 0, deliveryDate: '2027-01-30', developerId: await idOf('rohan@contracttocode.in') };
+    const both = await Promise.all([
+      priya.post(`/api/leads/${id}/close`, { ...deal, amount: 100 }),
+      vikram.post(`/api/leads/${id}/close`, { ...deal, amount: 200 }),
+    ]);
+    expect(both.map((r) => r.status).sort()).toEqual([200, 409]);
+    const { lead } = (await priya.get(`/api/leads/${id}`)).body;
+    expect(lead.deal.amount).toBe(both[0]!.status === 200 ? 100 : 200);
+    expect(lead.history.filter((x: { text: string }) => x.text.startsWith('closed the deal'))).toHaveLength(1);
+  });
+
   it('client stages need a closed deal', async () => {
     const { priya, id } = await newLead();
     expect((await priya.post(`/api/leads/${id}/status`, { status: 'building' })).status).toBe(409);
@@ -109,6 +123,7 @@ describe('Leads & clients', () => {
   it('developers see only clients they build, read-only, with no amounts anywhere', async () => {
     const { priya, id } = await newLead('NammaHealth');
     const other = await newLead('Other Co');
+    await priya.patch(`/api/leads/${id}`, { note: 'Their budget is about 12 lakh' });
     const rohanId = await idOf('rohan@contracttocode.in');
     await priya.post(`/api/leads/${id}/close`, { amount: 1200000, advancePaid: 400000, deliveryDate: '2027-01-30', developerId: rohanId });
 
@@ -119,6 +134,8 @@ describe('Leads & clients', () => {
     expect((await rohan.get('/api/leads?view=open')).body.leads).toHaveLength(0);
     const detail = (await rohan.get(`/api/leads/${id}`)).body.lead;
     expect(detail.canEdit).toBe(false);
+    expect(detail.note).toBe('');
+    expect((await priya.get(`/api/leads/${id}`)).body.lead.note).toContain('12 lakh');
     expect(JSON.stringify(detail)).not.toContain('12,00,000');
     expect(JSON.stringify(detail)).not.toContain('1200000');
     expect((await rohan.get(`/api/leads/${other.id}`)).status).toBe(404);

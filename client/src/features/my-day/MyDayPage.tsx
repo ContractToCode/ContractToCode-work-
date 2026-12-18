@@ -72,6 +72,7 @@ function Frame({
   return (
     <AppFrame
       me={me}
+      title="My day"
       tone={me.section}
       heroSize="roomy"
       plainOnMobile

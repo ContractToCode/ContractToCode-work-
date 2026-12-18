@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useId, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { SECTIONS, type SectionId } from '@hub/shared/roles.ts';
 import { METRICS, UPDATE_DUE_IST, istDate, isIsoDate } from '@hub/shared/updates.ts';
@@ -9,8 +9,8 @@ import { Icon } from '../../components/Icon.tsx';
 import { Avatar, SectionBadge } from '../../components/Identity.tsx';
 import { Banner, EmptyState, ErrorState, RowSkeleton } from '../../components/Feedback.tsx';
 import { formatDay, istTime, relativeIst } from '../../lib/format.ts';
-import { playDashboardIntro, preloadGsap } from '../../motion/moments.ts';
-import { useDashboard, useGrid, useMyUpdate, useMarkSeenOn } from '../updates/api.ts';
+import { introDue, playDashboardIntro, preloadGsap } from '../../motion/moments.ts';
+import { dashboardDay, useDashboard, useGrid, useMyUpdate, useMarkSeenOn } from '../updates/api.ts';
 import { ReplyComposer, ReplyList, firstName } from '../updates/Replies.tsx';
 import { PostingGrid } from './PostingGrid.tsx';
 import { DiscussInChat } from '../chat/Discuss.tsx';
@@ -32,8 +32,7 @@ const sectionShort = (s: SectionId) => (s === 'developers' ? 'Dev' : SECTIONS[s]
 export function DashboardPage({ me }: { me: Me }) {
   const [params, setParams] = useSearchParams();
   const today = istDate();
-  const raw = params.get('date');
-  const date = raw && isIsoDate(raw) && raw <= today ? raw : today;
+  const date = dashboardDay(params);
   const dash = useDashboard(date);
   const grid = useGrid(date);
   const [exported, setExported] = useState<string | null>(null);
@@ -46,14 +45,16 @@ export function DashboardPage({ me }: { me: Me }) {
   const root = useRef<HTMLDivElement>(null);
   const gsap = useRef<Awaited<ReturnType<typeof preloadGsap>> | null>(null);
   useEffect(() => {
-    void preloadGsap().then((g) => (gsap.current = g));
+    if (introDue()) void preloadGsap().then((g) => (gsap.current = g));
   }, []);
-  const ready = Boolean(dash.data && !dash.isPlaceholderData);
+  // Drawn in small slices (a long list on a slow phone would otherwise block taps).
+  const d = useDeferredValue(dash.data);
+  const days = useDeferredValue(grid.data);
+  const ready = Boolean(d && !dash.isPlaceholderData);
   useEffect(() => {
     if (ready) playDashboardIntro(root.current, gsap.current);
   }, [ready]);
 
-  const d = dash.data;
   const isToday = date === today;
   const setDate = (value: string) => {
     setExported(null);
@@ -64,6 +65,7 @@ export function DashboardPage({ me }: { me: Me }) {
   return (
     <AppFrame
       me={me}
+      title="Founder dashboard"
       tone="founders"
       heroSize="roomy"
       hero={
@@ -74,9 +76,19 @@ export function DashboardPage({ me }: { me: Me }) {
               <span className="text-label-md text-outline">{formatDay(date, 'full')}</span>
             </div>
             <h1 className="text-display-sm text-balance lg:text-display-lg" data-intro>
-              {d ? headline(d, isToday) : 'Founder dashboard'}
+              {d ? (
+                headline(d, isToday)
+              ) : (
+                <>
+                  <span className="sr-only">Founder dashboard</span>
+                  {/* Same length as the real line, so nothing below moves when it arrives. */}
+                  <span aria-hidden="true" className="invisible">
+                    0 of 00 people have posted today
+                  </span>
+                </>
+              )}
             </h1>
-            {d ? <ProgressBar d={d} /> : null}
+            {d ? <ProgressBar d={d} /> : dash.isError ? null : <div aria-hidden="true" className="h-8 lg:hidden" />}
           </div>
           <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             <label htmlFor={dateId} className="sr-only">
@@ -165,16 +177,16 @@ export function DashboardPage({ me }: { me: Me }) {
                   <h2 id="grid-title" className="text-title-lg">
                     14-day posting grid
                   </h2>
-                  {grid.data ? (
+                  {days ? (
                     <span className="text-label-md text-on-surface-variant tabular">
-                      {formatDay(grid.data.from, 'dayMonth')} – {formatDay(grid.data.to, 'dayMonth')}
+                      {formatDay(days.from, 'dayMonth')} – {formatDay(days.to, 'dayMonth')}
                     </span>
                   ) : null}
                 </div>
                 {grid.isError ? (
                   <ErrorState message={grid.error.message} onRetry={() => void grid.refetch()} />
-                ) : grid.data ? (
-                  <PostingGrid grid={grid.data} today={today} />
+                ) : days ? (
+                  <PostingGrid grid={days} today={today} />
                 ) : (
                   <RowSkeleton rows={4} />
                 )}
@@ -230,7 +242,8 @@ function MyUpdateLink() {
       className={phoneLink}
     >
       <Icon name={posted ? 'check_circle' : 'edit'} size={18} />
-      My update{mine.data ? (posted ? ' · posted' : ' · not posted') : ''}
+      My update
+      {mine.data ? (posted ? ' · posted' : ' · not posted') : <span className="invisible"> · not posted</span>}
     </Link>
   );
 }

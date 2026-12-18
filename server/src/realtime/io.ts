@@ -65,6 +65,7 @@ export function createRealtime(httpServer: HttpServer, appOrigin: string, cookie
     path: '/socket.io',
     cors: { origin: appOrigin, credentials: true },
     serveClient: false,
+    transports: ['websocket'], // the only one our client uses
     maxHttpBufferSize: 64 * 1024,
   });
 

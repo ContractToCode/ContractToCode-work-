@@ -34,6 +34,7 @@ export function AccountPage({ me }: { me: Me }) {
   return (
     <AppFrame
       me={me}
+      title="Your account"
       tone={tone}
       hero={
         <div className="flex flex-col gap-3">

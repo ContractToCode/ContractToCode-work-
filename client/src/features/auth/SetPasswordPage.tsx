@@ -9,6 +9,7 @@ import { Field, inputClass } from '../../components/Field.tsx';
 import { Button } from '../../components/Button.tsx';
 import { Banner } from '../../components/Feedback.tsx';
 import { AuthHeading, AuthLayout } from './AuthLayout.tsx';
+import { startInField } from '../../lib/hooks.ts';
 
 /** Shown right after signing in with a temporary password. Nothing else works until this is done. */
 export function SetPasswordPage({ me }: { me: Me }) {
@@ -48,7 +49,7 @@ export function SetPasswordPage({ me }: { me: Me }) {
           type="password"
           autoComplete="new-password"
           reveal
-          autoFocus
+          autoFocus={startInField()}
           placeholder={`At least ${PASSWORD_MIN} characters`}
           value={v.password}
           onChange={(e) => setV((s) => ({ ...s, password: e.target.value }))}

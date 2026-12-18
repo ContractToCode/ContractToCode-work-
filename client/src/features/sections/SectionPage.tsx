@@ -60,6 +60,7 @@ export function SectionPage({ me, section }: { me: Me; section: SectionId }) {
   return (
     <AppFrame
       me={me}
+      title={SECTIONS[section].label}
       tone={section}
       heroSize="roomy"
       hero={

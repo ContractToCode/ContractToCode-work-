@@ -91,6 +91,7 @@ export function ChatPage({ me }: { me: Me }) {
   return (
     <AppFrame
       me={me}
+      title={current ? `${title(current)} · Chat` : 'Chat'}
       tone={me.section}
       heroMobileOnly
       plainOnMobile={Boolean(id)}

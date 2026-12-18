@@ -1,3 +1,4 @@
+import type { RequestListener, Server } from 'node:http';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
@@ -31,11 +32,24 @@ export interface AppOptions {
 /** Where the browser may open a call connection. LiveKit Cloud also uses regional addresses of the same domain. */
 function callOrigins(url: string | null): string[] {
   if (!url) return [];
-  const cloud = new URL(url).hostname.endsWith('.livekit.cloud') ? ['wss://*.livekit.cloud', 'https://*.livekit.cloud'] : [];
+  const cloud = new URL(url).hostname.endsWith('.livekit.cloud')
+    ? ['wss://*.livekit.cloud', 'https://*.livekit.cloud']
+    : [];
   return [url, url.replace(/^ws/, 'http'), ...cloud];
 }
 
-export function createApp({ env, realtime, calls = createCalls(null, realtime, { poll: false }) }: AppOptions): Express {
+/** Live updates have their own address and their own handler; everything else is the web app. Never both. */
+export function serveApp(server: Server, app: RequestListener): void {
+  server.on('request', (req, res) => {
+    if (!req.url?.startsWith('/socket.io/')) app(req, res);
+  });
+}
+
+export function createApp({
+  env,
+  realtime,
+  calls = createCalls(null, realtime, { poll: false }),
+}: AppOptions): Express {
   const app = express();
   const production = env.NODE_ENV === 'production';
   const cookie = cookieConfig(production);
@@ -67,7 +81,10 @@ export function createApp({ env, realtime, calls = createCalls(null, realtime, {
 
   // Only our own pages may ask for the camera, microphone or screen.
   app.use((_req, res, next) => {
-    res.set('Permissions-Policy', 'camera=(self), microphone=(self), display-capture=(self), geolocation=(), payment=(), usb=()');
+    res.set(
+      'Permissions-Policy',
+      'camera=(self), microphone=(self), display-capture=(self), geolocation=(), payment=(), usb=()',
+    );
     next();
   });
 
@@ -93,7 +110,9 @@ export function createApp({ env, realtime, calls = createCalls(null, realtime, {
   });
   api.use(loadSession(cookie));
   // …and the everyday limit is per person (per address until signed in). One busy person can't block the others.
-  api.use(perMinute(600, (req) => (req.auth ? `user:${req.auth.user.id as string}` : ipKeyGenerator(req.ip ?? ''))));
+  api.use(
+    perMinute(600, (req) => (req.auth ? `user:${req.auth.user.id as string}` : ipKeyGenerator(req.ip ?? ''))),
+  );
   api.use(
     '/auth',
     authRoutes({ cookie, realtime, setupToken: env.SETUP_TOKEN, rateLimit: env.NODE_ENV !== 'test' }),

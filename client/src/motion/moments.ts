@@ -26,18 +26,25 @@ export async function playPosted(banner: HTMLElement | null): Promise<void> {
 
 const INTRO_KEY = 'hub:dashboard-intro';
 
+/** Not played yet today? Otherwise there's no reason to fetch GSAP at all. */
+export function introDue(): boolean {
+  try {
+    return !reduced() && localStorage.getItem(INTRO_KEY) !== istDate();
+  } catch {
+    return false;
+  }
+}
+
 /**
  * First dashboard load of the IST day: rows marked [data-intro] rise in, staggered, under 800 ms.
  * Only plays if GSAP is already loaded when the data arrives — never hides content while waiting.
  */
 export function playDashboardIntro(root: HTMLElement | null, gsap: Gsap | null): void {
-  if (!root || !gsap || reduced()) return;
-  const today = istDate();
+  if (!root || !gsap || !introDue()) return;
   try {
-    if (localStorage.getItem(INTRO_KEY) === today) return;
-    localStorage.setItem(INTRO_KEY, today);
+    localStorage.setItem(INTRO_KEY, istDate());
   } catch {
-    return;
+    return; // can't remember it was played: don't play it on every visit
   }
   const items = root.querySelectorAll<HTMLElement>('[data-intro]');
   gsap.from(items, { opacity: 0, y: 12, duration: 0.35, ease: 'power2.out', stagger: { amount: 0.35 }, clearProps: 'all' });

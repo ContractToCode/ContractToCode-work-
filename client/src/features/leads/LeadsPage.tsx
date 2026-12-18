@@ -133,6 +133,7 @@ export function LeadsPage({ me }: { me: Me }) {
   return (
     <AppFrame
       me={me}
+      title={manage ? 'Leads & clients' : 'My clients'}
       tone={me.section}
       hero={
         <>

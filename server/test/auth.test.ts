@@ -290,6 +290,17 @@ describe('change password', () => {
     expect((await phone.get('/api/auth/me')).status).toBe(401);
   });
 
+  it('a temporary password can only be replaced on the set-password screen, which checks the 48 hours', async () => {
+    const kabir = await h.agent().login('kabir@contracttocode.in', SEED_TEMP_PASSWORD);
+    const res = await kabir.post('/api/auth/change-password', {
+      currentPassword: SEED_TEMP_PASSWORD,
+      password: 'kabir-new-password',
+      confirm: 'kabir-new-password',
+    });
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe('MUST_CHANGE_PASSWORD');
+  });
+
   it('tells other devices they were signed out, but not the device that changed it', async () => {
     const phone = await h.agent().login('rohan@contracttocode.in');
     const laptop = await h.agent().login('rohan@contracttocode.in');

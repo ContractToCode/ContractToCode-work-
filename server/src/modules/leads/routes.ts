@@ -168,7 +168,8 @@ export function leadsRoutes(realtime: Realtime): Router {
     const detail: LeadDetail = {
       ...toSummary(l, actor, people, istDate()),
       email: l.email,
-      note: l.note,
+      // Free text can hold a budget, and developers never see amounts.
+      note: canSeeDealAmounts(actor) ? l.note : '',
       openTasks,
       canEdit: canManageLeads(actor),
       history: [...l.history]

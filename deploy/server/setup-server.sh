@@ -21,6 +21,12 @@ apt-get -y -q upgrade
 apt-get -y -q install ca-certificates curl gnupg xz-utils unattended-upgrades age rclone \
   debian-keyring debian-archive-keyring apt-transport-https
 dpkg-reconfigure -f noninteractive unattended-upgrades
+# Also Caddy, which faces the internet, and a 04:00 IST restart on nights when an update needs one.
+cat > /etc/apt/apt.conf.d/52teamhub <<'APT'
+Unattended-Upgrade::Origins-Pattern { "origin=cloudsmith/caddy/stable"; };
+Unattended-Upgrade::Automatic-Reboot "true";
+Unattended-Upgrade::Automatic-Reboot-Time "22:30";
+APT
 
 echo "== Node.js ${NODE_VERSION} (official build, pinned fingerprint)"
 case "$(dpkg --print-architecture)" in amd64) NARCH=x64 ;; arm64) NARCH=arm64 ;; *) echo "Unsupported CPU" >&2; exit 1 ;; esac
@@ -60,7 +66,8 @@ chmod 600 /etc/teamhub/app.env
 echo "== Programs, service and timers"
 install -m 755 "$HERE/teamhub-release" "$HERE/teamhub-secrets" "$HERE/teamhub-backup" \
   "$HERE/teamhub-backup-setup" "$HERE/teamhub-restore-test" /usr/local/sbin/
-install -m 644 "$HERE/teamhub.service" "$HERE/teamhub-backup.service" "$HERE/teamhub-backup.timer" /etc/systemd/system/
+install -m 644 "$HERE/teamhub.service" "$HERE/teamhub-backup.service" \
+  "$HERE/teamhub-backup-failed.service" "$HERE/teamhub-backup.timer" /etc/systemd/system/
 sed "s/__HOST__/${HOST}/" "$HERE/Caddyfile" > /etc/caddy/Caddyfile
 install -d -o caddy -g caddy /var/log/caddy
 systemctl daemon-reload

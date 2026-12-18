@@ -17,7 +17,7 @@ import {
   revokeAllSessions,
   type CookieConfig,
 } from '../../auth/sessions.ts';
-import { requireSessionOnly } from '../../auth/middleware.ts';
+import { requireAuth, requireSessionOnly } from '../../auth/middleware.ts';
 import type { Realtime } from '../../realtime/io.ts';
 import { toMe } from '../people/serialize.ts';
 
@@ -233,7 +233,7 @@ export function authRoutes(deps: AuthDeps): Router {
     res.json({ me: toMe(auth.user, session) });
   });
 
-  r.post('/change-password', strictLimit, requireSessionOnly, async (req, res) => {
+  r.post('/change-password', strictLimit, requireAuth, async (req, res) => {
     const auth = req.auth!;
     const input = parse(changePasswordSchema, req.body);
     if (!(await verifyPassword(auth.user.passwordHash, input.currentPassword))) {

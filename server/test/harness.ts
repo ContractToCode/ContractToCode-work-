@@ -4,7 +4,7 @@ import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import request from 'supertest';
 import { io as ioClient, type Socket } from 'socket.io-client';
-import { createApp } from '../src/app.ts';
+import { createApp, serveApp } from '../src/app.ts';
 import { connectDb, User } from '../src/db/models.ts';
 import { createRealtime, type Realtime } from '../src/realtime/io.ts';
 import { createCalls, type Calls } from '../src/calls/service.ts';
@@ -161,7 +161,7 @@ export async function startHarness(): Promise<Harness> {
   const realtime = createRealtime(server, origin, cookieConfig(false));
   const livekit = new FakeLiveKit();
   const calls = createCalls(livekit, realtime, { poll: false });
-  server.on('request', createApp({ env, realtime, calls }));
+  serveApp(server, createApp({ env, realtime, calls }));
   const sockets: Socket[] = [];
 
   const h: Harness = {

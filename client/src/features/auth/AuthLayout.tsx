@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { ACTIVE_SECTION_IDS, SECTIONS } from '@hub/shared/roles.ts';
 import { Icon } from '../../components/Icon.tsx';
 import { SectionDot } from '../../components/Identity.tsx';
-import { usePrefersReducedMotion } from '../../lib/hooks.ts';
+import { usePageTitle, usePrefersReducedMotion } from '../../lib/hooks.ts';
 
 const chip = {
   founders: 'bg-surface text-on-surface',
@@ -99,6 +99,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
 }
 
 export function AuthHeading({ title, subtitle }: { title: string; subtitle: string }) {
+  usePageTitle(title);
   return (
     <div className="flex flex-col gap-1">
       <h1 className="text-headline-lg text-on-surface">{title}</h1>

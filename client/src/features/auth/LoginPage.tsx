@@ -10,6 +10,7 @@ import { Button } from '../../components/Button.tsx';
 import { Segmented } from '../../components/Segmented.tsx';
 import { Banner, RowSkeleton } from '../../components/Feedback.tsx';
 import { AuthHeading, AuthLayout } from './AuthLayout.tsx';
+import { startInField } from '../../lib/hooks.ts';
 
 type Mode = 'signin' | 'first';
 const MODES = [
@@ -84,7 +85,7 @@ function SignInForm() {
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         error={fields.email}
-        autoFocus
+        autoFocus={startInField()}
       />
       <Field
         label="Password"
@@ -134,7 +135,7 @@ function FirstTimeForm() {
         value={v.email}
         onChange={set('email')}
         error={fields.email}
-        autoFocus
+        autoFocus={startInField()}
       />
       <Field
         label="Temporary password"
@@ -207,7 +208,7 @@ function SetupForm({ enabled }: { enabled: boolean }) {
           error={fields.setupToken}
           hint="The one-time code from the server settings."
           disabled={!enabled}
-          autoFocus
+          autoFocus={startInField()}
         />
         <Field
           label="Your full name"

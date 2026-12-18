@@ -2,7 +2,7 @@ import http from 'node:http';
 import mongoose from 'mongoose';
 import { loadEnv } from './config/env.ts';
 import { connectDb } from './db/models.ts';
-import { createApp } from './app.ts';
+import { createApp, serveApp } from './app.ts';
 import { createCalls } from './calls/service.ts';
 import { livekitBackend } from './calls/livekit.ts';
 import { createRealtime } from './realtime/io.ts';
@@ -14,7 +14,7 @@ export async function start(env = loadEnv()): Promise<http.Server> {
   const realtime = createRealtime(server, env.APP_ORIGIN, cookieConfig(env.NODE_ENV === 'production'));
   const calls = createCalls(livekitBackend(env), realtime, { poll: true });
   const app = createApp({ env, realtime, calls });
-  server.on('request', app);
+  serveApp(server, app);
   await new Promise<void>((resolve) => server.listen(env.PORT, env.HOST, resolve));
   console.log(`Team Hub listening on ${env.HOST}:${env.PORT} (${env.NODE_ENV})`);
 

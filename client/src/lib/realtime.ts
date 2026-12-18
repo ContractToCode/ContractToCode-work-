@@ -2,12 +2,13 @@ import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { Socket } from 'socket.io-client';
 import { meKey } from './auth.ts';
+import { firstScreenDone } from './first-screen.ts';
 import { chatKeysFor } from '../features/chat/api.ts';
 
 let socket: Socket | null = null;
 
 /**
- * Keeps one live connection while signed in. Loaded after first paint (dynamic import)
+ * Keeps one live connection while signed in. Loaded after the first screen (dynamic import)
  * so it never delays the first screen. The server decides which rooms we join.
  */
 export function useRealtime(userId: string | null): void {
@@ -74,8 +75,7 @@ export function useRealtime(userId: string | null): void {
         if (qc.getQueryData(meKey)) reconnectSoon(); // still signed in: the failure was temporary
       });
     };
-    const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 200));
-    idle(() => void start());
+    void firstScreenDone(qc).then(() => cancelled || void start());
     return () => {
       cancelled = true;
       socket?.removeAllListeners();

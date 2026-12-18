@@ -9,7 +9,8 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 import { start } from '../index.ts';
 import { loadEnv } from '../config/env.ts';
 import { existsSync } from 'node:fs';
-import { seed, seedOwner } from './seed.ts';
+import { ROLES, type RoleId } from '@hub/shared/roles.ts';
+import { seed, seedLocalPerson } from './seed.ts';
 import { seedWork } from './seed-work.ts';
 import { seedChat } from './seed-chat.ts';
 
@@ -26,6 +27,7 @@ const { values } = parseArgs({
 
 const mongo = await MongoMemoryServer.create();
 const env = loadEnv({
+  ...(process.env.CLIENT_DIST ? { CLIENT_DIST: process.env.CLIENT_DIST } : {}), // compare two builds
   NODE_ENV: values.e2e ? 'test' : 'development',
   PORT: values.port,
   MONGODB_URI: mongo.getUri('teamhub'),
@@ -38,18 +40,31 @@ const env = loadEnv({
 });
 await start(env);
 if (!values.empty) {
-  await seed();
-  await seedWork();
-  await seedChat();
-  console.log('Seeded sample people, leads, tasks and events (password in server/src/dev/seed.ts).');
-  // Local owner account from the git-ignored .env.dev.local (repo root). Never in e2e runs.
+  // Sample people and work exist only for the automatic tests.
+  if (values.e2e) {
+    await seed();
+    await seedWork();
+    await seedChat();
+  }
+  // Real people's local accounts from the git-ignored .env.dev.local (repo root). Never in e2e runs.
   const ownerFile = new URL('../../../.env.dev.local', import.meta.url);
   if (!values.e2e && existsSync(ownerFile)) {
     process.loadEnvFile(ownerFile);
     const { HUB_OWNER_NAME: name, HUB_OWNER_EMAIL: email, HUB_OWNER_PASSWORD: password } = process.env;
     if (name && email && password) {
-      await seedOwner({ name, email, password });
+      await seedLocalPerson({ name, email, password, role: 'founder' });
       console.log('Added your Founder account from .env.dev.local.');
+    }
+    for (const [key, value] of Object.entries(process.env)) {
+      if (!/^HUB_PERSON_\d+$/.test(key) || !value) continue;
+      const [who, mail, role, ...rest] = value.split('|'); // a password may contain "|"
+      const secret = rest.join('|');
+      if (!who || !mail || !secret || !Object.hasOwn(ROLES, role ?? '')) {
+        console.error(`${key} in .env.dev.local should be name|email|role|password`);
+        continue;
+      }
+      await seedLocalPerson({ name: who, email: mail, password: secret, role: role as RoleId });
+      console.log(`Added a local ${role} account (${key}).`);
     }
   }
 }

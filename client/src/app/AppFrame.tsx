@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, NavLink } from 'react-router';
 import { m } from 'motion/react';
 import { ROLES, type SectionId } from '@hub/shared/roles.ts';
@@ -6,6 +6,7 @@ import type { Me } from '@hub/shared/types.ts';
 import { Avatar } from '../components/Identity.tsx';
 import { Icon } from '../components/Icon.tsx';
 import { useSignOut } from '../lib/auth.ts';
+import { usePageTitle } from '../lib/hooks.ts';
 import { useUnreadByPage } from '../features/updates/api.ts';
 import { useChatUnread } from '../features/chat/api.ts';
 import { useActiveCalls } from '../features/calls/api.ts';
@@ -26,8 +27,13 @@ const inactiveLink: Record<Tone, string> = {
   developers: 'text-on-developers hover:bg-white/15',
 };
 
+/** The first page after opening the Hub shows at once; only moving between pages is animated. */
+let opened = false;
+
 interface AppFrameProps {
   me: Me;
+  /** Name of the page for the browser tab. */
+  title: string;
   tone: Tone;
   /** Hero height: 'compact' (People, Tasks, Chat) or 'roomy' (Dashboard, My day, Sections) — as in the screens. */
   heroSize?: 'compact' | 'roomy';
@@ -49,6 +55,7 @@ interface AppFrameProps {
 
 export function AppFrame({
   me,
+  title,
   tone,
   hero,
   children,
@@ -64,6 +71,14 @@ export function AppFrame({
   const barOnPhoneOnly = call !== null && call.channelId === joinsCall;
   const tabs = pick(MOBILE_TABS, me, plannedNav);
   const showTabs = tabs.length >= 2;
+  const [animate] = useState(() => opened);
+  usePageTitle(title);
+  const main = useRef<HTMLElement>(null);
+  useEffect(() => {
+    // The link you pressed went away with the last page: carry on from the new page's content, not from nowhere.
+    if (opened && document.activeElement === document.body) main.current?.focus({ preventScroll: true });
+    opened = true;
+  }, []);
   return (
     <div
       className="flex min-h-dvh flex-col bg-surface"
@@ -81,7 +96,9 @@ export function AppFrame({
         className={[
           toneBg[tone],
           tone === 'bde' ? '' : 'on-dark',
-          plainOnMobile ? 'plain-mobile max-lg:border-b max-lg:border-outline-variant max-lg:bg-surface max-lg:text-on-surface' : '',
+          plainOnMobile
+            ? 'plain-mobile max-lg:border-b max-lg:border-outline-variant max-lg:bg-surface max-lg:text-on-surface'
+            : '',
         ].join(' ')}
       >
         {/* Screen 9: the phone My day has no top bar — the bottom bar carries navigation. */}
@@ -101,9 +118,10 @@ export function AppFrame({
       </div>
       <m.main
         id="main"
+        ref={main}
         tabIndex={-1}
         className={['flex-1 outline-none', showTabs ? 'pb-16 lg:pb-0' : ''].join(' ')}
-        initial={{ opacity: 0, y: 6 }}
+        initial={animate ? { opacity: 0, y: 6 } : false}
         animate={{ opacity: 1, y: 0, transition: { duration: 0.2, ease: [0.2, 0, 0, 1] } }}
       >
         {band}
@@ -156,7 +174,17 @@ function Unread({ count, page }: { count: number | undefined; page: string }) {
   );
 }
 
-function TopBar({ me, tone, plannedNav, plain }: { me: Me; tone: Tone; plannedNav: boolean; plain: boolean }) {
+function TopBar({
+  me,
+  tone,
+  plannedNav,
+  plain,
+}: {
+  me: Me;
+  tone: Tone;
+  plannedNav: boolean;
+  plain: boolean;
+}) {
   const signOut = useSignOut();
   const unread = useNavUnread(!plannedNav);
   const live = useLiveCall(!plannedNav);
@@ -185,7 +213,10 @@ function TopBar({ me, tone, plannedNav, plain }: { me: Me; tone: Tone; plannedNa
                 }
               >
                 {live && item.to === '/chat' ? (
-                  <span aria-hidden="true" className="mr-2 inline-block size-2 rounded-full bg-online ring-2 ring-surface" />
+                  <span
+                    aria-hidden="true"
+                    className="mr-2 inline-block size-2 rounded-full bg-online ring-2 ring-surface"
+                  />
                 ) : null}
                 {item.label}
                 {live && item.to === '/chat' ? <span className="sr-only">, a call is live</span> : null}
@@ -249,10 +280,16 @@ function BottomBar({ me, plannedNav }: { me: Me; plannedNav: boolean }) {
           <span className="relative">
             <Icon name={t.icon} size={24} />
             {live && t.to === '/chat' ? (
-              <span aria-hidden="true" className="absolute -bottom-0.5 -left-1.5 size-2.5 rounded-full bg-online ring-2 ring-surface" />
+              <span
+                aria-hidden="true"
+                className="absolute -bottom-0.5 -left-1.5 size-2.5 rounded-full bg-online ring-2 ring-surface"
+              />
             ) : null}
             {unread[t.to] ? (
-              <span aria-hidden="true" className="absolute -top-1 -right-2.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-blocker px-1 text-[13px] leading-none text-on-blocker tabular">
+              <span
+                aria-hidden="true"
+                className="absolute -top-1 -right-2.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-blocker px-1 text-[13px] leading-none text-on-blocker tabular"
+              >
                 {unread[t.to]}
               </span>
             ) : null}
@@ -260,9 +297,7 @@ function BottomBar({ me, plannedNav }: { me: Me; plannedNav: boolean }) {
           <span>
             {t.label}
             {live && t.to === '/chat' ? <span className="sr-only">, a call is live</span> : null}
-            {unread[t.to] ? (
-              <span className="sr-only">{unreadWords(t.to, unread[t.to]!)}</span>
-            ) : null}
+            {unread[t.to] ? <span className="sr-only">{unreadWords(t.to, unread[t.to]!)}</span> : null}
           </span>
         </NavLink>
       ))}

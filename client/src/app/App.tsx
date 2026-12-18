@@ -1,7 +1,23 @@
-import { lazy, Suspense, useEffect, type ReactNode } from 'react';
-import { createBrowserRouter, Navigate, Outlet, RouterProvider, Link, useParams } from 'react-router';
+import {
+  Fragment,
+  lazy,
+  Suspense,
+  useDeferredValue,
+  useEffect,
+  type ComponentType,
+  type ReactNode,
+} from 'react';
+import {
+  createBrowserRouter,
+  Navigate,
+  Outlet,
+  RouterProvider,
+  ScrollRestoration,
+  Link,
+  useParams,
+} from 'react-router';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
-import { LazyMotion, MotionConfig, domAnimation } from 'motion/react';
+import { LazyMotion, MotionConfig } from 'motion/react';
 import {
   ACTIVE_SECTION_IDS,
   canManagePeople,
@@ -11,45 +27,63 @@ import {
 } from '@hub/shared/roles.ts';
 import type { Me } from '@hub/shared/types.ts';
 import { ApiError, setSignedOutHandler } from '../lib/api.ts';
-import { clearSignedIn, useMe } from '../lib/auth.ts';
+import { clearSignedIn, useMe, useSignOutFailed } from '../lib/auth.ts';
+import { firstScreenDone } from '../lib/first-screen.ts';
+import { usePageTitle } from '../lib/hooks.ts';
 import { useRealtime } from '../lib/realtime.ts';
-import { OfflineBar, ErrorState, RowSkeleton } from '../components/Feedback.tsx';
+import { Banner, OfflineBar, ErrorState, RowSkeleton } from '../components/Feedback.tsx';
 import { LoginPage } from '../features/auth/LoginPage.tsx';
 import { SetPasswordPage } from '../features/auth/SetPasswordPage.tsx';
 import { dismissNotice, leaveCall, useCall } from '../features/calls/store.ts';
+import { preloadGsap } from '../motion/moments.ts';
 import { homeFor } from './nav.ts';
 
-const PeoplePage = lazy(() =>
-  import('../features/people/PeoplePage.tsx').then((m) => ({ default: m.PeoplePage })),
-);
-const AccountPage = lazy(() =>
-  import('../features/account/AccountPage.tsx').then((m) => ({ default: m.AccountPage })),
-);
-const MorePage = lazy(() =>
-  import('../features/account/MorePage.tsx').then((m) => ({ default: m.MorePage })),
-);
-const MyDayPage = lazy(() =>
-  import('../features/my-day/MyDayPage.tsx').then((m) => ({ default: m.MyDayPage })),
-);
-const DashboardPage = lazy(() =>
-  import('../features/dashboard/DashboardPage.tsx').then((m) => ({ default: m.DashboardPage })),
-);
-const LeadsPage = lazy(() =>
-  import('../features/leads/LeadsPage.tsx').then((m) => ({ default: m.LeadsPage })),
-);
+/**
+ * A page's code, fetched when first needed. Once it's here the page shows straight away: the usual way goes
+ * through a loading step that React then keeps on screen for 300 ms.
+ */
+function page<M>(load: () => Promise<M>) {
+  let here: M | null = null;
+  return {
+    start: () => load().then((m) => void (here = m)),
+    show: <P,>(pick: (m: M) => ComponentType<P>) =>
+      lazy<ComponentType<P>>(() => {
+        if (!here) return load().then((m) => ({ default: pick(m) }));
+        const ready = { default: pick(here) };
+        return { then: (done: (m: typeof ready) => void) => done(ready) } as Promise<typeof ready>;
+      }),
+  };
+}
+
+/** By the first part of the address. */
+const pages = {
+  people: page(() => import('../features/people/PeoplePage.tsx')),
+  account: page(() => import('../features/account/AccountPage.tsx')),
+  more: page(() => import('../features/account/MorePage.tsx')),
+  'my-day': page(() => import('../features/my-day/MyDayPage.tsx')),
+  dashboard: page(() => import('../features/dashboard/DashboardPage.tsx')),
+  leads: page(() => import('../features/leads/LeadsPage.tsx')),
+  tasks: page(() => import('../features/tasks/TasksPage.tsx')),
+  calendar: page(() => import('../features/calendar/CalendarPage.tsx')),
+  chat: page(() => import('../features/chat/ChatPage.tsx')),
+  call: page(() => import('../features/calls/CallPage.tsx')),
+  sections: page(() => import('../features/sections/SectionPage.tsx')),
+  login: page(preloadGsap), // its entrance moment
+};
+
+const PeoplePage = pages.people.show((m) => m.PeoplePage);
+const AccountPage = pages.account.show((m) => m.AccountPage);
+const MorePage = pages.more.show((m) => m.MorePage);
+const MyDayPage = pages['my-day'].show((m) => m.MyDayPage);
+const DashboardPage = pages.dashboard.show((m) => m.DashboardPage);
+const LeadsPage = pages.leads.show((m) => m.LeadsPage);
 const LeadPage = lazy(() => import('../features/leads/LeadPage.tsx').then((m) => ({ default: m.LeadPage })));
-const TasksPage = lazy(() =>
-  import('../features/tasks/TasksPage.tsx').then((m) => ({ default: m.TasksPage })),
-);
-const CalendarPage = lazy(() =>
-  import('../features/calendar/CalendarPage.tsx').then((m) => ({ default: m.CalendarPage })),
-);
-const ChatPage = lazy(() => import('../features/chat/ChatPage.tsx').then((m) => ({ default: m.ChatPage })));
-const CallPage = lazy(() => import('../features/calls/CallPage.tsx').then((m) => ({ default: m.CallPage })));
+const TasksPage = pages.tasks.show((m) => m.TasksPage);
+const CalendarPage = pages.calendar.show((m) => m.CalendarPage);
+const ChatPage = pages.chat.show((m) => m.ChatPage);
+const CallPage = pages.call.show((m) => m.CallPage);
 const CallDock = lazy(() => import('../features/calls/CallDock.tsx').then((m) => ({ default: m.CallDock })));
-const SectionPage = lazy(() =>
-  import('../features/sections/SectionPage.tsx').then((m) => ({ default: m.SectionPage })),
-);
+const SectionPage = pages.sections.show((m) => m.SectionPage);
 
 /** /sections/:section — only sections that exist, and only ones the person may see. */
 function SectionRoute({ me }: { me: Me }) {
@@ -77,6 +111,21 @@ const queryClient = new QueryClient({
   },
 });
 
+/** The animation code itself comes after the first screen. */
+const motionFeatures = () =>
+  firstScreenDone(queryClient)
+    .then(() => import('../motion/features.ts'))
+    .then((m) => m.domAnimation);
+
+// Fetch this address's page and its data while we ask the server who you are, not after.
+const here = window.location.pathname.split('/')[1] ?? '';
+if (Object.hasOwn(pages, here)) void pages[here as keyof typeof pages].start().catch(() => undefined);
+if (here === 'dashboard' || here === 'my-day') {
+  void import('../features/updates/api.ts')
+    .then((m) => m.warm(queryClient, here, window.location.search))
+    .catch(() => undefined);
+}
+
 function FullPageLoading() {
   return (
     <div className="page py-section" aria-busy="true">
@@ -88,7 +137,9 @@ function FullPageLoading() {
 /** Loads `me`, sends signed-out people to /login and temporary-password people to /set-password. */
 function Session({ children }: { children: (me: Me) => ReactNode }) {
   const me = useMe();
-  if (me.isPending) return <FullPageLoading />;
+  // Knowing who you are and drawing the page are separate steps, so React can draw it in small slices.
+  const known = useDeferredValue(Boolean(me.data));
+  if (me.isPending || (me.data && !known)) return <FullPageLoading />;
   if (me.isError) {
     return (
       <div className="page py-section">
@@ -98,7 +149,8 @@ function Session({ children }: { children: (me: Me) => ReactNode }) {
   }
   if (!me.data) return <Navigate to="/login" replace />;
   if (me.data.mustChangePassword) return <Navigate to="/set-password" replace />;
-  return <>{children(me.data)}</>;
+  // Keyed by person, so half-typed text can't carry over when someone else signs in from another tab.
+  return <Fragment key={me.data.id}>{children(me.data)}</Fragment>;
 }
 
 function Root() {
@@ -115,10 +167,17 @@ function Root() {
     leaveCall();
     dismissNotice(); // the next person on this browser shouldn't see it
   }, [signedOut]);
+  const signOutFailed = useSignOutFailed();
   const inCall = useCall((s) => s.status !== 'idle');
   return (
     <>
+      <ScrollRestoration />
       <OfflineBar />
+      {signOutFailed && me.data ? (
+        <div className="page py-gutter-md">
+          <Banner tone="error">You’re still signed in. Check your connection, then sign out again.</Banner>
+        </div>
+      ) : null}
       <Suspense fallback={<FullPageLoading />}>
         <Outlet />
       </Suspense>
@@ -132,6 +191,7 @@ function Root() {
 }
 
 function NotFound() {
+  usePageTitle('Page not found');
   return (
     <div className="page flex flex-col items-start gap-3 py-section">
       <h1 className="text-headline-lg">This page doesn’t exist</h1>
@@ -213,7 +273,7 @@ const router = createBrowserRouter([
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <LazyMotion features={domAnimation} strict>
+      <LazyMotion features={motionFeatures} strict>
         <MotionConfig reducedMotion="user">
           <RouterProvider router={router} />
         </MotionConfig>

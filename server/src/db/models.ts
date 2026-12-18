@@ -146,7 +146,8 @@ const leadSchema = new Schema(
       default: [],
     },
   },
-  { timestamps: true },
+  // Two people changing the same lead at once: the second is told, instead of silently replacing the first.
+  { timestamps: true, optimisticConcurrency: true },
 );
 leadSchema.index({ status: 1, nextFollowUp: 1 });
 leadSchema.index({ status: 1, openedAt: 1 });

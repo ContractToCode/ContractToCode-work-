@@ -104,19 +104,19 @@ export async function seed(): Promise<void> {
 }
 
 /**
- * The owner's own local Founder account. Details come from the git-ignored file `.env.dev.local`
- * (HUB_OWNER_NAME, HUB_OWNER_EMAIL, HUB_OWNER_PASSWORD), never from code. Dev server only, not e2e.
+ * Real people's accounts on the local dev server: the owner (HUB_OWNER_NAME, HUB_OWNER_EMAIL, HUB_OWNER_PASSWORD)
+ * and anyone the owner adds (HUB_PERSON_1=name|email|role|password, HUB_PERSON_2=…). Details come from the
+ * git-ignored file `.env.dev.local`, never from code. Dev server only, not e2e.
  */
-export async function seedOwner(owner: { name: string; email: string; password: string }): Promise<void> {
+export async function seedLocalPerson(owner: { name: string; email: string; password: string; role: RoleId }): Promise<void> {
   const email = owner.email.trim().toLowerCase();
   if (await User.exists({ email })) return;
   await User.create({
     name: owner.name,
     email,
-    role: 'founder',
+    role: owner.role,
     passwordHash: await hashPassword(owner.password),
     mustChangePassword: false,
     status: 'active',
-    createdAt: new Date(istDayEnd(addDays(istDate(), -60)).getTime() - 3600_000),
   });
 }

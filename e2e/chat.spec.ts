@@ -6,10 +6,17 @@ test('a message reaches the section at once, with an unread count on Chat', asyn
   const other = await browser.newContext();
   const rohan = await other.newPage();
   await signIn(rohan, 'rohan@contracttocode.in');
+  const list = rohan.waitForResponse((r) => new URL(r.url()).pathname === '/api/chat');
   await rohan.goto('/my-day');
-  const chatLink = rohan.getByRole('navigation', { name: 'Main' }).filter({ visible: true }).getByRole('link', { name: /^Chat/ });
-  await expect(chatLink).toBeVisible();
-  const before = Number((await chatLink.textContent())?.match(/\d+/)?.[0] ?? 0);
+  const chatLink = rohan
+    .getByRole('navigation', { name: 'Main' })
+    .filter({ visible: true })
+    .getByRole('link', { name: /^Chat/ });
+  // Count from the real number: the link shows before its count has loaded.
+  const { channels } = (await (await list).json()) as { channels: { unread: number }[] };
+  const before = channels.reduce((n, c) => n + c.unread, 0);
+  console.log(`unread before: ${before}`);
+  await expect(chatLink).toHaveText(before ? new RegExp(`^Chat${before}`) : /^Chat$/);
 
   await page.goto('/chat');
   await page.getByRole('link', { name: /#developers/ }).click();
@@ -80,11 +87,15 @@ test('a founder takes a blocker to the section chat', async ({ page }) => {
   await expect(dialog).toContainText('The update’s text isn’t copied into chat.');
   await dialog.getByLabel(/Your message/).fill('Who can chase the FinServe IT team today?');
   await dialog.getByRole('button', { name: 'Post to #developers' }).click();
-  await expect(page.getByRole('log', { name: 'Messages in #developers' })).toContainText('Who can chase the FinServe IT team today?');
+  await expect(page.getByRole('log', { name: 'Messages in #developers' })).toContainText(
+    'Who can chase the FinServe IT team today?',
+  );
   await expect(page.getByRole('link', { name: /About Ananya’s update/ })).toBeVisible();
 });
 
-test('a message that fails stays in view and can be retried, even after sending another', async ({ page }) => {
+test('a message that fails stays in view and can be retried, even after sending another', async ({
+  page,
+}) => {
   await signIn(page, 'karthik@contracttocode.in');
   await page.goto('/chat');
   await page.getByRole('link', { name: /#developers/ }).click();
@@ -122,7 +133,10 @@ test('a failed refresh keeps the conversation on screen', async ({ page }) => {
   const log = page.getByRole('log');
   await expect(log).toContainText('RBAC migration');
   await page.route('**/api/chat/*/messages*', (route) =>
-    route.fulfill({ status: 429, json: { error: { code: 'RATE_LIMIT', message: 'Slow down a little and try again.' } } }),
+    route.fulfill({
+      status: 429,
+      json: { error: { code: 'RATE_LIMIT', message: 'Slow down a little and try again.' } },
+    }),
   );
   // Coming back to the channel refreshes it in the background.
   await page.getByRole('link', { name: /#all-hands/ }).click();

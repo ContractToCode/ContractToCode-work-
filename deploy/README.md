@@ -67,7 +67,8 @@ Send just these two things in chat: the **Elastic IP**, and the **path** of the 
 `deploy/bootstrap.sh <ip> <key>` installs and configures:
 - Node.js (checksum-verified)
 - Caddy, for automatic HTTPS
-- automatic security updates
+- automatic security updates for Ubuntu and Caddy, with a restart at 04:00 IST on nights when one is needed
+  (Node.js and the app's own packages are updated by Claude: ask about once a month)
 - a locked-down service that restarts itself
 - the backup tools
 

@@ -22,6 +22,7 @@ export function MorePage({ me }: { me: Me }) {
   return (
     <AppFrame
       me={me}
+      title="More"
       tone={me.section}
       hero={
         <div className="flex items-center gap-3">

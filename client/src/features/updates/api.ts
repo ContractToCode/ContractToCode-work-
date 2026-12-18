@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import type { SectionId } from '@hub/shared/roles.ts';
 import type {
   Dashboard,
@@ -9,6 +9,7 @@ import type {
   Reply,
   SectionView,
 } from '@hub/shared/types.ts';
+import { istDate, isIsoDate } from '@hub/shared/updates.ts';
 import { api } from '../../lib/api.ts';
 
 export const myUpdateKey = ['my-update'] as const;
@@ -26,12 +27,30 @@ export interface Draft {
   metrics: Record<string, number>;
 }
 
-export function useMyUpdate() {
-  return useQuery({
-    queryKey: myUpdateKey,
-    queryFn: () => api<{ update: MyUpdate }>('/updates/me/today').then((r) => r.update),
+const myUpdateQuery = queryOptions({
+  queryKey: myUpdateKey,
+  queryFn: () => api<{ update: MyUpdate }>('/updates/me/today').then((r) => r.update),
+});
+const dashboardQuery = (date: string) =>
+  queryOptions({
+    queryKey: dashboardKey(date),
+    queryFn: () => api<{ dashboard: Dashboard }>(`/dashboard?date=${date}`).then((r) => r.dashboard),
   });
+
+/** The day a dashboard address is about: today unless it names an earlier one. */
+export function dashboardDay(params: URLSearchParams): string {
+  const today = istDate();
+  const raw = params.get('date');
+  return raw && isIsoDate(raw) && raw <= today ? raw : today;
 }
+
+/** Opening the Hub on a home page: ask for its data before the page itself is ready. */
+export function warm(qc: QueryClient, page: 'dashboard' | 'my-day', search: string): void {
+  if (page === 'my-day') void qc.prefetchQuery(myUpdateQuery);
+  else void qc.prefetchQuery(dashboardQuery(dashboardDay(new URLSearchParams(search))));
+}
+
+export const useMyUpdate = () => useQuery(myUpdateQuery);
 
 export function useSaveUpdate() {
   const qc = useQueryClient();
@@ -55,11 +74,7 @@ export function usePostUpdate() {
 }
 
 export function useDashboard(date: string) {
-  return useQuery({
-    queryKey: dashboardKey(date),
-    queryFn: () => api<{ dashboard: Dashboard }>(`/dashboard?date=${date}`).then((r) => r.dashboard),
-    placeholderData: (prev) => prev,
-  });
+  return useQuery({ ...dashboardQuery(date), placeholderData: (prev) => prev });
 }
 
 export function useGrid(date: string) {

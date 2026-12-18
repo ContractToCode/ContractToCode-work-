@@ -15,13 +15,36 @@ load_env() {
 }
 load_env /etc/teamhub/secrets.env
 load_env /etc/teamhub/backup.env
-WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT; chmod 700 "$WORK"
+WORK="$(mktemp -d)"; chmod 700 "$WORK"
+CONF="$WORK/mongo.yaml"
+# Whatever happens, no readable copy stays behind. Collection by collection: the app's database user may not drop
+# a whole database, and a database without collections no longer exists.
+clean_up() {
+  local code=$?
+  if [[ -s $CONF ]] && ! node --input-type=module - "$CONF" <<'JS'
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+const { MongoClient } = createRequire('/opt/teamhub/current/server/')('mongodb');
+const uri = readFileSync(process.argv[2], 'utf8').match(/uri: "(.*)"/)[1].replace(/\\"/g, '"');
+const client = await MongoClient.connect(uri);
+const copy = client.db('restore_test');
+for (const { name } of await copy.listCollections().toArray()) await copy.collection(name).drop();
+await client.close();
+JS
+  then
+    echo "The scratch copy could NOT be deleted. In Atlas: Browse Collections > restore_test > delete it." >&2
+    code=1
+  fi
+  rm -rf "$WORK"
+  exit "$code"
+}
+trap clean_up EXIT
 LATEST="$(rclone lsf "b2:${B2_BUCKET}" --files-only | { grep -E '^teamhub-.*\.age$' || true; } | sort | tail -1)"
 [[ -n $LATEST ]] || { echo "No backups found in ${B2_BUCKET}." >&2; exit 1; }
 echo "Newest backup: $LATEST"
 read -rsp "Paste your age PRIVATE key (AGE-SECRET-KEY-…, typing is hidden): " KEY; echo
 [[ $KEY == AGE-SECRET-KEY-1* ]] || { echo "That isn't an age private key." >&2; exit 1; }
-CONF="$WORK/mongo.yaml"; printf 'uri: "%s"\n' "${MONGODB_URI//\"/\\\"}" > "$CONF"
+printf 'uri: "%s"\n' "${MONGODB_URI//\"/\\\"}" > "$CONF"
 DB="$(printf '%s' "$MONGODB_URI" | node -e '
   let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => process.stdout.write(new URL(s.trim()).pathname.slice(1) || "test"));')"
 # Decrypted data is streamed straight into the scratch database; no plaintext copy is written to disk.
@@ -44,8 +67,7 @@ for (const { name } of await live.listCollections().toArray()) {
   console.log(`${name.padEnd(16)} live ${String(a).padStart(6)}   restored ${String(b).padStart(6)}`);
   if (b === 0 && a > 0) ok = false;
 }
-await copy.dropDatabase();
 await client.close();
-console.log(ok ? 'Restore test PASSED (scratch copy deleted).' : 'Restore test FAILED.');
+console.log(ok ? 'Restore test PASSED.' : 'Restore test FAILED.');
 process.exit(ok ? 0 : 1);
 JS

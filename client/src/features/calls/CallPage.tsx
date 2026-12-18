@@ -8,6 +8,7 @@ import { EmptyState, ErrorState, RowSkeleton } from '../../components/Feedback.t
 import { Icon } from '../../components/Icon.tsx';
 import { Avatar } from '../../components/Identity.tsx';
 import type { IconName } from '../../design/icons.ts';
+import { usePageTitle } from '../../lib/hooks.ts';
 import { useChannels } from '../chat/api.ts';
 import { useActiveCalls } from './api.ts';
 import {
@@ -86,6 +87,7 @@ function Lobby({ id, me }: { id: string; me: Me }) {
   return (
     <AppFrame
       me={me}
+      title={c ? `${callTitle(c)} call` : 'Call'}
       tone={me.section}
       hero={<h1 className="text-display-sm lg:text-display-lg">{c ? callTitle(c) : 'Call'}</h1>}
     >
@@ -163,6 +165,7 @@ function LiveCall() {
   const location = useLocation();
   const active = useActiveCalls();
   const c = s.channel!;
+  usePageTitle(`${callTitle(c)} call`);
   const from = (location.state as { from?: string } | null)?.from ?? `/chat/${c.id}`;
   // The server knows when the call started, even if the first people have left.
   const started = active.data?.calls.find((x) => x.channelId === c.id)?.startedAt;

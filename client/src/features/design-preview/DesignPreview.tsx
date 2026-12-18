@@ -153,6 +153,7 @@ function LeadsScreen({ me, open }: { me: Me; open?: 'add' | 'close' }) {
   return (
     <AppFrame
       me={me}
+      title="Preview"
       tone="bde"
       plannedNav
       hero={
@@ -306,6 +307,7 @@ function ClientScreen() {
   return (
     <AppFrame
       me={founder}
+      title="Preview"
       tone="founders"
       plannedNav
       hero={
@@ -458,6 +460,7 @@ function TasksScreen({ me, detail = false }: { me: Me; detail?: boolean }) {
   return (
     <AppFrame
       me={me}
+      title="Preview"
       tone="founders"
       plannedNav
       hero={
@@ -580,6 +583,7 @@ function SectionScreen() {
   return (
     <AppFrame
       me={bdeMe}
+      title="Preview"
       tone="bde"
       plannedNav
       hero={
@@ -683,6 +687,7 @@ function ChatListScreen({ floating = false }: { floating?: boolean }) {
       {floating ? null : <JoinBar />}
       <AppFrame
         me={founder}
+        title="Preview"
         tone="founders"
         plannedNav
         hero={<h1 className="text-display-sm lg:text-display-lg">Chat</h1>}
@@ -800,6 +805,7 @@ function MoreScreen({ me }: { me: Me }) {
   return (
     <AppFrame
       me={me}
+      title="Preview"
       tone={me.section}
       plannedNav
       hero={

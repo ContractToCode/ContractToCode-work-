@@ -25,6 +25,7 @@ export function PeoplePage({ me }: { me: Me }) {
   return (
     <AppFrame
       me={me}
+      title="People & Roles"
       tone="founders"
       hero={
         <>
@@ -90,16 +91,17 @@ function Status({ person }: { person: Person }) {
             ? `Password expires ${timeLeft(person.tempPasswordExpiresAt)}`
             : 'Temporary password expired',
         ]
-      : ['Active', 'text-on-online-tint', `Seen ${relativeIst(person.lastSeenAt)}`];
+      : [
+          'Active',
+          'text-on-online-tint',
+          person.lastSeenAt
+            ? `Seen ${relativeIst(person.lastSeenAt).replace(/^[TY]/, (c) => c.toLowerCase())}`
+            : 'Not seen yet',
+        ];
   return (
     <span className="flex flex-wrap gap-x-1.5 md:flex-col">
       <span className={['text-label-md', mainTone].join(' ')}>{main}</span>
-      <span className="text-label-md text-on-surface-variant">
-        <span className="md:hidden" aria-hidden="true">
-          ·{' '}
-        </span>
-        {detail}
-      </span>
+      <span className="text-label-md text-on-surface-variant">{detail}</span>
     </span>
   );
 }

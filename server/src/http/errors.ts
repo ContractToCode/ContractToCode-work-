@@ -1,4 +1,5 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express';
+import mongoose from 'mongoose';
 import type { ZodType } from 'zod';
 
 export class HttpError extends Error {
@@ -38,6 +39,11 @@ export const apiNotFound: RequestHandler = (_req, _res, next) => {
 export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   if (err instanceof HttpError) {
     res.status(err.status).json({ error: { code: err.code, message: err.message, fields: err.fields } });
+    return;
+  }
+  if (err instanceof mongoose.Error.VersionError) {
+    const message = 'Someone else changed this at the same moment. Check the latest version and try again.';
+    res.status(409).json({ error: { code: 'CHANGED', message } });
     return;
   }
   // Body parser errors (bad JSON, too large)
