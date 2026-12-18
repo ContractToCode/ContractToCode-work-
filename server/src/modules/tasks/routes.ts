@@ -126,8 +126,10 @@ export function tasksRoutes(realtime: Realtime): Router {
     realtime.notify([`user:${to}`], 'notification:new', { kind: 'task' });
   }
 
-  async function endOfColumn(section: string, status: string): Promise<number> {
-    const last = await Task.findOne({ section, status: status as TaskStatus }).sort({ order: -1 });
+  // Order is shared by everyone's tasks in a column, so a drag on the mixed "All" board means the same thing
+  // on every filtered view.
+  async function endOfColumn(status: string): Promise<number> {
+    const last = await Task.findOne({ status: status as TaskStatus }).sort({ order: -1 });
     return (last?.order ?? 0) + ORDER_GAP;
   }
 
@@ -171,7 +173,7 @@ export function tasksRoutes(realtime: Realtime): Router {
     const task = await Task.create({
       ...input,
       section,
-      order: await endOfColumn(section, input.status),
+      order: await endOfColumn(input.status),
       doneAt: input.status === 'done' ? new Date() : null,
       createdBy: me._id,
     });
@@ -193,7 +195,10 @@ export function tasksRoutes(realtime: Realtime): Router {
       task.section = sectionOf(roleOf(who));
       reassigned = true;
     }
-    if (input.clientId !== undefined && String(input.clientId) !== String(task.clientId)) {
+    // A client this person can't see stays linked: they never saw it, so they can't have meant to remove it.
+    const current = task.clientId ? await Lead.findById(task.clientId, { deal: 1 }) : null;
+    const clientHidden = current !== null && !canSeeLead(actor, { developerId: leadDev(current) });
+    if (!clientHidden && input.clientId !== undefined && String(input.clientId) !== String(task.clientId)) {
       await checkClient(actor, input.clientId);
       task.clientId = input.clientId ? new mongoose.Types.ObjectId(input.clientId) : null;
     }
@@ -205,25 +210,27 @@ export function tasksRoutes(realtime: Realtime): Router {
     res.json({ task: (await serialize([task], actor))[0] });
   });
 
-  // Drag and drop: new column, placed between two neighbours (ids from the same column).
+  // Drag and drop: new column, placed between two neighbours (ids from the same column). A neighbour the mover
+  // can't see is never revealed: only its order number is used, and only to place this task.
   r.post('/:id/move', async (req, res) => {
     const actor = req.auth!.actor;
     const task = await load(req);
     const { status, beforeId, afterId } = parse(moveTaskSchema, req.body);
     const neighbour = async (id: string | null) => {
       if (!id) return null;
-      const n = await Task.findById(id, { order: 1, section: 1, status: 1 });
-      return n && n.section === task.section && n.status === status && n.id !== task.id ? n : null;
+      const n = await Task.findById(id);
+      // A task the mover can't see is ignored, so /move can't be used to probe hidden tasks.
+      return n && n.status === status && n.id !== task.id && canSeeTask(actor, taskActor(n)) ? n : null;
     };
     const [prev, next] = await Promise.all([neighbour(beforeId), neighbour(afterId)]);
     let order: number;
     if (prev && next) order = (prev.order + next.order) / 2;
     else if (prev) order = prev.order + ORDER_GAP;
     else if (next) order = next.order - ORDER_GAP;
-    else order = await endOfColumn(task.section, status);
+    else order = await endOfColumn(status);
     if (prev && next && Math.abs(next.order - prev.order) < 1e-6) {
       // Gaps worn out by many drags between the same two tasks: respace the column, then retry the midpoint.
-      const column = await Task.find({ section: task.section, status }).sort({ order: 1 });
+      const column = await Task.find({ status }).sort({ order: 1 });
       await Task.bulkWrite(
         column.map((c, i) => ({ updateOne: { filter: { _id: c._id }, update: { $set: { order: (i + 1) * ORDER_GAP } } } })),
       );

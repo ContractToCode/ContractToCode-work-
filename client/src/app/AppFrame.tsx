@@ -36,6 +36,9 @@ interface AppFrameProps {
   hero: ReactNode;
   /** Full-width strip at the top of the content (My day numbers). */
   band?: ReactNode;
+  /** Calendar (screens 9 and 13): the hero band shows on phones only, and the content spans the full width. */
+  heroMobileOnly?: boolean;
+  bleed?: boolean;
   children: ReactNode;
 }
 
@@ -48,6 +51,8 @@ export function AppFrame({
   heroSize = 'compact',
   plainOnMobile = false,
   plannedNav = false,
+  heroMobileOnly = false,
+  bleed = false,
 }: AppFrameProps) {
   const tabs = pick(MOBILE_TABS, me, plannedNav);
   const showTabs = tabs.length >= 2;
@@ -75,6 +80,7 @@ export function AppFrame({
             'page flex flex-wrap items-end justify-between gap-gutter-md py-gutter-lg',
             heroSize === 'roomy' ? 'lg:py-gutter-xl' : '',
             plainOnMobile ? 'max-lg:pt-gutter-md max-lg:pb-gutter-md' : '',
+            heroMobileOnly ? 'lg:hidden' : '',
           ].join(' ')}
         >
           {hero}
@@ -88,7 +94,7 @@ export function AppFrame({
         animate={{ opacity: 1, y: 0, transition: { duration: 0.2, ease: [0.2, 0, 0, 1] } }}
       >
         {band}
-        <div className="page py-gutter-lg lg:py-gutter-xl">{children}</div>
+        {bleed ? children : <div className="page py-gutter-lg lg:py-gutter-xl">{children}</div>}
       </m.main>
       {showTabs ? <BottomBar me={me} plannedNav={plannedNav} /> : null}
     </div>
@@ -98,8 +104,14 @@ export function AppFrame({
 const pick = (items: NavItem[], me: Me, planned: boolean) =>
   planned ? items.filter((i) => i.roles(me.role)) : visible(items, me.role);
 
-/** Unread replies on a nav item (My day / Dashboard). A number plus words for screen readers. */
-function Unread({ count }: { count: number | undefined }) {
+/** Screen-reader words for an unread count on a nav item. */
+function unreadWords(page: string, count: number): string {
+  const [one, many] = page === '/tasks' ? ['task', 'tasks'] : page === '/leads' ? ['client', 'clients'] : ['reply', 'replies'];
+  return ` (${count} new ${count === 1 ? one : many})`;
+}
+
+/** Unread notifications on a nav item (replies, tasks, clients). A number plus words for screen readers. */
+function Unread({ count, page }: { count: number | undefined; page: string }) {
   if (!count) return null;
   return (
     <>
@@ -109,7 +121,7 @@ function Unread({ count }: { count: number | undefined }) {
       >
         {count}
       </span>
-      <span className="sr-only"> ({count} new {count === 1 ? 'reply' : 'replies'})</span>
+      <span className="sr-only">{unreadWords(page, count)}</span>
     </>
   );
 }
@@ -142,7 +154,7 @@ function TopBar({ me, tone, plannedNav, plain }: { me: Me; tone: Tone; plannedNa
                 }
               >
                 {item.label}
-                <Unread count={unread[item.to]} />
+                <Unread count={unread[item.to]} page={item.to} />
               </NavLink>
             ))}
           </nav>
@@ -209,7 +221,7 @@ function BottomBar({ me, plannedNav }: { me: Me; plannedNav: boolean }) {
           <span>
             {t.label}
             {unread[t.to] ? (
-              <span className="sr-only"> ({unread[t.to]} new {unread[t.to] === 1 ? 'reply' : 'replies'})</span>
+              <span className="sr-only">{unreadWords(t.to, unread[t.to]!)}</span>
             ) : null}
           </span>
         </NavLink>

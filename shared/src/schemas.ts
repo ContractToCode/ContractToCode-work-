@@ -117,19 +117,24 @@ const id = z.string().regex(/^[a-f0-9]{24}$/i, 'Invalid id.');
 const text = (max: number) => z.string().trim().max(max, `Use at most ${max} characters.`);
 /** Whole rupees, 0 to 100 crore. Accepts "12,00,000" typed with commas. */
 const rupeesInput = z.preprocess(
-  (v) => (typeof v === 'string' ? Number(v.replace(/[,\s₹]/g, '')) : v),
+  (v) => {
+    if (typeof v !== 'string') return v;
+    const digits = v.replace(/[,\s₹]/g, '');
+    if (digits === '') return undefined; // empty is "missing", never ₹0
+    return /^\d+$/.test(digits) ? Number(digits) : NaN; // no "1e5", "0x10" or decimals
+  },
   z.number({ message: 'Enter an amount in rupees.' }).int('Whole rupees only.').min(0).max(1_000_000_000),
 );
 
 export const leadViewSchema = z.enum(LEAD_VIEWS).default('open');
+const phone = z
+  .string()
+  .trim()
+  .max(30)
+  .regex(/^[+\d][\d\s()-]{5,}$|^$/, 'Use digits, spaces and + only.');
 export const createLeadSchema = z.object({
   company: text(120).min(1, 'Enter a company or person.'),
-  phone: z
-    .string()
-    .trim()
-    .max(30)
-    .regex(/^[+\d][\d\s()-]{5,}$|^$/, 'Use digits, spaces and + only.')
-    .default(''),
+  phone: phone.default(''),
   nextFollowUp: isoDate.nullable().default(null),
   note: text(2000).default(''),
 });
@@ -137,7 +142,7 @@ export const updateLeadSchema = z
   .object({
     company: text(120).min(1, 'Enter a company or person.'),
     contact: text(120),
-    phone: createLeadSchema.shape.phone,
+    phone, // no default here: leaving it out of a PATCH must not clear it
     email: z.union([z.literal(''), z.string().trim().toLowerCase().max(254).pipe(z.email('Enter a valid email.'))]),
     nextFollowUp: isoDate.nullable(),
     note: text(2000),
@@ -145,14 +150,14 @@ export const updateLeadSchema = z
   .partial();
 export const closeDealSchema = z
   .object({
-    amount: rupeesInput,
+    amount: rupeesInput.refine((n) => n >= 1, 'Enter the deal amount.'),
     advancePaid: rupeesInput,
-    deliveryDate: isoDate,
-    developerId: id,
+    deliveryDate: z.string().refine(isIsoDate, 'Pick the delivery date.'),
+    developerId: z.string().regex(/^[a-f0-9]{24}$/i, 'Pick a developer.'),
   })
   .refine((v) => v.advancePaid <= v.amount, { path: ['advancePaid'], message: 'Advance can’t be more than the deal.' });
 export const leadStatusSchema = z.object({ status: z.enum(LEAD_STATUSES) });
-export const leadDeveloperSchema = z.object({ developerId: id });
+export const leadDeveloperSchema = z.object({ developerId: z.string().regex(/^[a-f0-9]{24}$/i, 'Pick a developer.') });
 
 export const taskFilterSchema = z.object({
   section: z.enum(['founders', 'bde', 'developers']).optional(),
@@ -185,15 +190,14 @@ export const moveTaskSchema = z.object({
   afterId: id.nullable().default(null),
 });
 
-const isoDateTime = z.iso.datetime({ offset: true, message: 'Invalid time.' });
 export const eventRangeSchema = z.object({ from: isoDate, to: isoDate });
 export const eventSchema = z
   .object({
     calendar: z.enum(CALENDAR_IDS as unknown as [string, ...string[]]),
     title: text(160).min(1, 'Give the event a title.'),
     allDay: z.boolean().default(false),
-    start: isoDateTime,
-    end: isoDateTime,
+    start: z.iso.datetime({ offset: true, message: 'Pick a date and start time.' }),
+    end: z.iso.datetime({ offset: true, message: 'Pick an end time.' }),
     attendeeIds: z.array(id).max(50).default([]),
     note: text(2000).default(''),
   })

@@ -27,6 +27,12 @@ const MyDayPage = lazy(() =>
 const DashboardPage = lazy(() =>
   import('../features/dashboard/DashboardPage.tsx').then((m) => ({ default: m.DashboardPage })),
 );
+const LeadsPage = lazy(() => import('../features/leads/LeadsPage.tsx').then((m) => ({ default: m.LeadsPage })));
+const LeadPage = lazy(() => import('../features/leads/LeadPage.tsx').then((m) => ({ default: m.LeadPage })));
+const TasksPage = lazy(() => import('../features/tasks/TasksPage.tsx').then((m) => ({ default: m.TasksPage })));
+const CalendarPage = lazy(() =>
+  import('../features/calendar/CalendarPage.tsx').then((m) => ({ default: m.CalendarPage })),
+);
 const SectionPage = lazy(() =>
   import('../features/sections/SectionPage.tsx').then((m) => ({ default: m.SectionPage })),
 );
@@ -160,6 +166,10 @@ const router = createBrowserRouter([
         element: <Session>{(me) => <Navigate to={`/sections/${me.section === 'founders' ? 'bde' : me.section}`} replace />}</Session>,
       },
       { path: '/sections/:section', element: <Session>{(me) => <SectionRoute me={me} />}</Session> },
+      { path: '/leads', element: <Session>{(me) => <LeadsPage me={me} />}</Session> },
+      { path: '/leads/:id', element: <Session>{(me) => <LeadPage me={me} />}</Session> },
+      { path: '/tasks', element: <Session>{(me) => <TasksPage me={me} />}</Session> },
+      { path: '/calendar', element: <Session>{(me) => <CalendarPage me={me} />}</Session> },
       ...(DesignPreview ? [{ path: '/design-preview/*', element: <DesignPreview /> }] : []),
       { path: '*', element: <NotFound /> },
     ],

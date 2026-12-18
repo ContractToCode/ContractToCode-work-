@@ -59,6 +59,13 @@ describe('Leads & clients', () => {
     const bad = await priya.post(`/api/leads/${id}/close`, { amount: '1,00,000', advancePaid: '2,00,000', deliveryDate: '2027-01-30', developerId: rohan });
     expect(bad.status).toBe(400);
     expect(bad.body.error.fields.advancePaid).toBeTruthy();
+    const empty = await priya.post(`/api/leads/${id}/close`, { amount: '', advancePaid: '', deliveryDate: '', developerId: '' });
+    expect(empty.status).toBe(400);
+    expect(empty.body.error.fields).toMatchObject({
+      amount: 'Enter an amount in rupees.',
+      deliveryDate: 'Pick the delivery date.',
+      developerId: 'Pick a developer.',
+    });
     const notDev = await priya.post(`/api/leads/${id}/close`, { amount: 100, advancePaid: 0, deliveryDate: '2027-01-30', developerId: await idOf('vikram@contracttocode.in') });
     expect(notDev.status).toBe(400);
 
@@ -76,6 +83,20 @@ describe('Leads & clients', () => {
       'closed the deal (₹12,00,000, ₹4,00,000 advance)',
       'added the lead',
     ]);
+  });
+
+  it('a partial edit keeps the phone; odd amounts are refused; reopening clears the old follow-up', async () => {
+    const { priya, id } = await newLead();
+    await priya.patch(`/api/leads/${id}`, { contact: 'Anil' });
+    expect((await priya.get(`/api/leads/${id}`)).body.lead).toMatchObject({ contact: 'Anil', phone: '+91 98450 12873' });
+    const rohan = await idOf('rohan@contracttocode.in');
+    for (const amount of ['1e5', '0x10', '12.5', '0']) {
+      const res = await priya.post(`/api/leads/${id}/close`, { amount, advancePaid: '0', deliveryDate: '2027-01-30', developerId: rohan });
+      expect(res.status, amount).toBe(400);
+    }
+    await priya.post(`/api/leads/${id}/status`, { status: 'lost' });
+    await priya.post(`/api/leads/${id}/status`, { status: 'talking' });
+    expect((await priya.get(`/api/leads/${id}`)).body.lead.nextFollowUp).toBeNull();
   });
 
   it('client stages need a closed deal', async () => {
@@ -189,6 +210,23 @@ describe('Tasks', () => {
     const seen = (await rohan.get('/api/tasks')).body.tasks[0];
     expect(seen.client).toBeNull();
     expect(JSON.stringify(seen)).not.toContain('Secret Client');
+  });
+
+  it('saving a task never drops a client the editor can’t see, and /move ignores hidden neighbours', async () => {
+    const { id: leadId } = await newLead('Hidden Client');
+    const aarav = await login('aarav');
+    const t = await aarav.post('/api/tasks', { title: 'Dev work', assigneeId: await idOf('rohan@contracttocode.in'), clientId: leadId });
+    const rohan = await login('rohan');
+    // The form sends clientId: null because Rohan sees no client.
+    await rohan.patch(`/api/tasks/${t.body.task.id}`, { title: 'Dev work v2', clientId: null });
+    const seen = (await aarav.get('/api/tasks')).body.tasks.find((x: { id: string }) => x.id === t.body.task.id);
+    expect(seen).toMatchObject({ title: 'Dev work v2', client: { company: 'Hidden Client' } });
+
+    const secret = await aarav.post('/api/tasks', { title: 'Founder only', assigneeId: await idOf('kavita@contracttocode.in') });
+    const mine = await rohan.post('/api/tasks', { title: 'Mine', assigneeId: await idOf('rohan@contracttocode.in') });
+    const moved = await rohan.post(`/api/tasks/${mine.body.task.id}/move`, { status: 'todo', beforeId: secret.body.task.id, afterId: null });
+    expect(moved.status).toBe(200);
+    expect(moved.body.task.order).not.toBe(secret.body.task.order + 1024);
   });
 
   it('drag and drop orders tasks within and across columns', async () => {

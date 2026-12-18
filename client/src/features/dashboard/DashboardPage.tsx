@@ -106,6 +106,15 @@ export function DashboardPage({ me }: { me: Me }) {
               Export CSV
             </a>
             <MyUpdateLink />
+            {/* Clients and Calendar are one tap away on the phone dashboard (owner's decision). */}
+            <Link to="/leads?view=clients" className={phoneLink}>
+              <Icon name="business_center" size={18} />
+              Clients
+            </Link>
+            <Link to="/calendar" className={phoneLink}>
+              <Icon name="event" size={18} />
+              Calendar
+            </Link>
           </div>
         </>
       }
@@ -205,6 +214,9 @@ function ProgressBar({ d }: { d: Dashboard }) {
   );
 }
 
+const phoneLink =
+  'inline-flex min-h-11 items-center gap-2 rounded-base border border-outline px-3 text-label-lg text-on-founders hover:bg-white/10 lg:hidden';
+
 /** Founders' own update is one tap away on the phone dashboard (owner's decision). */
 function MyUpdateLink() {
   const mine = useMyUpdate();
@@ -212,7 +224,7 @@ function MyUpdateLink() {
   return (
     <Link
       to="/my-day"
-      className="inline-flex min-h-11 items-center gap-2 rounded-base border border-outline px-3 text-label-lg text-on-founders hover:bg-white/10 lg:hidden"
+      className={phoneLink}
     >
       <Icon name={posted ? 'check_circle' : 'edit'} size={18} />
       My update{mine.data ? (posted ? ' · posted' : ' · not posted') : ''}

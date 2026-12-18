@@ -12,6 +12,10 @@ import { useSignOut } from '../../lib/auth.ts';
 export function MorePage({ me }: { me: Me }) {
   const signOut = useSignOut();
   const items: { to: string; title: string; detail: string; icon: IconName }[] = [
+    { to: '/calendar', title: 'Calendar', detail: 'Section events, deadlines and holidays', icon: 'event' },
+    me.role === 'bde'
+      ? { to: '/tasks', title: 'Tasks', detail: 'Your section’s board', icon: 'task_alt' }
+      : { to: '/leads', title: 'My clients', detail: 'Projects you’re building', icon: 'business_center' },
     { to: `/sections/${me.section}`, title: 'My section', detail: `${SECTIONS[me.section].short} today`, icon: 'group' },
     { to: '/account', title: 'Your account', detail: 'Password and sign-in', icon: 'person' },
   ];

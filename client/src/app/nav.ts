@@ -16,15 +16,17 @@ const founders = (r: RoleId) => isFounderLevel(r);
 const everyone = () => true;
 const bde = (r: RoleId) => r === 'bde';
 const team = (r: RoleId) => !isFounderLevel(r);
+const developer = (r: RoleId) => r === 'developer';
 
 /** Desktop top bar, in screen order. */
 export const DESKTOP_NAV: NavItem[] = [
   { to: '/dashboard', label: 'Founder dashboard', icon: 'space_dashboard', roles: founders, built: true },
   { to: '/my-day', label: 'My day', icon: 'today', roles: everyone, built: true },
   { to: '/sections', label: 'Sections', icon: 'group', roles: everyone, built: true },
-  { to: '/leads', label: 'Leads', icon: 'contacts', roles: (r) => founders(r) || bde(r), built: false },
-  { to: '/tasks', label: 'Tasks', icon: 'task_alt', roles: everyone, built: false },
-  { to: '/calendar', label: 'Calendar', icon: 'event', roles: everyone, built: false },
+  { to: '/leads', label: 'Leads', icon: 'contacts', roles: (r) => founders(r) || bde(r), built: true },
+  { to: '/leads', label: 'My clients', icon: 'business_center', roles: developer, built: true },
+  { to: '/tasks', label: 'Tasks', icon: 'task_alt', roles: everyone, built: true },
+  { to: '/calendar', label: 'Calendar', icon: 'event', roles: everyone, built: true },
   { to: '/chat', label: 'Chat', icon: 'chat_bubble', roles: everyone, built: false },
   { to: '/people', label: 'People', icon: 'manage_accounts', roles: founders, built: true },
 ];
@@ -33,8 +35,8 @@ export const DESKTOP_NAV: NavItem[] = [
 export const MOBILE_TABS: NavItem[] = [
   { to: '/dashboard', label: 'Dashboard', icon: 'space_dashboard', roles: founders, built: true },
   { to: '/my-day', label: 'My day', icon: 'today', roles: team, built: true },
-  { to: '/leads', label: 'Leads', icon: 'contacts', roles: bde, built: false },
-  { to: '/tasks', label: 'Tasks', icon: 'task_alt', roles: (r) => r !== 'bde', built: false },
+  { to: '/leads', label: 'Leads', icon: 'contacts', roles: bde, built: true },
+  { to: '/tasks', label: 'Tasks', icon: 'task_alt', roles: (r) => r !== 'bde', built: true },
   { to: '/chat', label: 'Chat', icon: 'chat_bubble', roles: everyone, built: false },
   { to: '/people', label: 'People', icon: 'manage_accounts', roles: founders, built: true },
   { to: '/more', label: 'More', icon: 'menu', roles: team, built: true },

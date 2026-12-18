@@ -359,7 +359,7 @@ function ClientScreen() {
               </li>
             ))}
           </ol>
-          <Button variant="text" size="sm" className="mt-3 text-on-blocker-tint">
+          <Button variant="text" size="sm" className="mt-3 text-on-blocker-tint!">
             Mark as lost
           </Button>
         </section>

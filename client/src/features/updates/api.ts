@@ -101,7 +101,8 @@ export function useNotifications(enabled = true) {
 }
 
 /** Page a notification belongs to: "/my-day" or "/dashboard" (query string ignored). */
-const pageOf = (link: string) => link.split('?')[0] ?? link;
+/** The nav page a notification belongs to: "/leads/abc" → "/leads", "/tasks?task=1" → "/tasks". */
+const pageOf = (link: string) => '/' + (link.split('?')[0] ?? link).split('/')[1];
 
 /** Unread notifications per page, for the nav counts. */
 export function useUnreadByPage(enabled = true): Record<string, number> {
@@ -115,7 +116,7 @@ export function useUnreadByPage(enabled = true): Record<string, number> {
  * Opening a page marks only the notifications that point to it as read — once per set, and never retried in a
  * loop if the request fails (it tries again only when new notifications arrive).
  */
-export function useMarkSeenOn(page: '/my-day' | '/dashboard') {
+export function useMarkSeenOn(page: '/my-day' | '/dashboard' | '/leads' | '/tasks') {
   const qc = useQueryClient();
   const notes = useNotifications();
   const key = (notes.data?.notifications ?? [])

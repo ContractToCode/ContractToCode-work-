@@ -35,13 +35,16 @@ export function useRealtime(userId: string | null): void {
       const refresh = (...keys: string[]) => keys.forEach((k) => void qc.invalidateQueries({ queryKey: [k] }));
       s.on('update:changed', () => refresh('dashboard', 'grid', 'section'));
       s.on('update:reply', () => refresh('dashboard', 'my-update'));
-      s.on('notification:new', () => refresh('notifications', 'my-update'));
+      s.on('notification:new', () => refresh('notifications', 'my-update', 'leads', 'tasks'));
       s.on('presence', () => refresh('dashboard', 'section'));
+      s.on('lead:changed', () => refresh('leads'));
+      s.on('task:changed', () => refresh('tasks', 'leads', 'events'));
+      s.on('event:changed', () => refresh('events'));
       // After a reconnect we may have missed events: refetch what's on screen.
       let connectedBefore = false;
       s.on('connect', () => {
         attempts = 0;
-        if (connectedBefore) refresh('dashboard', 'grid', 'section', 'notifications', 'my-update');
+        if (connectedBefore) refresh('dashboard', 'grid', 'section', 'notifications', 'my-update', 'leads', 'tasks', 'events');
         connectedBefore = true;
       });
       // Role changed: refresh everything we know (the reconnect puts us in the right rooms).

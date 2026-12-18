@@ -1,8 +1,8 @@
 import { Router, type Request } from 'express';
 import mongoose from 'mongoose';
-import { canManageLeads, canSeeDealAmounts, canSeeLead, type Actor } from '@hub/shared/roles.ts';
+import { canManageLeads, canSeeDealAmounts, canSeeLead, isFounderLevel, sectionOf, type Actor } from '@hub/shared/roles.ts';
 import { daysBetween, istDate } from '@hub/shared/updates.ts';
-import { LEAD_STATUS_LABEL, isClientStatus, rupees, type LeadStatus } from '@hub/shared/work.ts';
+import { LEAD_STALE_DAYS, LEAD_STATUS_LABEL, isClientStatus, rupees, type LeadStatus } from '@hub/shared/work.ts';
 import {
   closeDealSchema,
   createLeadSchema,
@@ -93,8 +93,8 @@ export function leadsRoutes(realtime: Realtime): Router {
     return l;
   }
 
-  function log(l: LeadDoc, by: UserDoc, text: string) {
-    l.history.push({ at: new Date(), byId: by._id, text });
+  function log(l: LeadDoc, by: UserDoc, text: string, amounts = '') {
+    l.history.push({ at: new Date(), byId: by._id, text, amounts });
   }
 
   async function notifyDeveloper(l: LeadDoc, devId: string, by: UserDoc) {
@@ -129,7 +129,7 @@ export function leadsRoutes(realtime: Realtime): Router {
       clients: { status: t({ $in: CLIENT_STATUSES }) },
       lost: { status: 'lost' },
     } as Record<typeof view, Record<string, unknown>>;
-    const staleBefore = new Date(Date.now() - 3 * 86_400_000);
+    const staleBefore = new Date(Date.now() - LEAD_STALE_DAYS * 86_400_000);
     const [rows, open, followup, clients, lost, staleRaw] = await Promise.all([
       Lead.find({ ...base, ...filters[view] })
         .sort(view === 'followup' ? { nextFollowUp: 1, openedAt: 1 } : view === 'open' ? { openedAt: 1 } : { updatedAt: -1 })
@@ -141,7 +141,7 @@ export function leadsRoutes(realtime: Realtime): Router {
       // Rough pre-filter; the exact IST-day count is done below.
       Lead.find({ ...base, status: 'talking', openedAt: t({ $lte: new Date(staleBefore.getTime() + 86_400_000) }) }),
     ]);
-    const stale = staleRaw.filter((l) => (openDays(l, today) ?? 0) >= 3).length;
+    const stale = staleRaw.filter((l) => (openDays(l, today) ?? 0) >= LEAD_STALE_DAYS).length;
     const people = await peopleById(rows.flatMap((l) => [l.ownerId, l.deal?.developerId]));
     const counts: LeadCounts = { open, followup, clients, lost, stale };
     res.json({ leads: rows.map((l) => toSummary(l, actor, people, today)), counts });
@@ -157,7 +157,14 @@ export function leadsRoutes(realtime: Realtime): Router {
     const actor = req.auth!.actor;
     const l = await load(req, false);
     const people = await peopleById([l.ownerId, l.deal?.developerId, ...l.history.map((h) => h.byId)]);
-    const openTasks = await Task.countDocuments({ clientId: l._id, status: t({ $ne: 'done' }) });
+    // Only tasks this person could open themselves.
+    const openTasks = await Task.countDocuments({
+      clientId: l._id,
+      status: t({ $ne: 'done' }),
+      ...(isFounderLevel(actor.role)
+        ? {}
+        : { $or: [{ section: sectionOf(actor.role) }, { assigneeId: new mongoose.Types.ObjectId(actor.id) }] }),
+    });
     const detail: LeadDetail = {
       ...toSummary(l, actor, people, istDate()),
       email: l.email,
@@ -169,8 +176,8 @@ export function leadsRoutes(realtime: Realtime): Router {
         .map((h) => ({
           at: (h.at ?? l.createdAt).toISOString(),
           by: people.get(String(h.byId))?.name ?? 'Someone',
-          // Developers never see amounts, including inside history lines.
-          text: canSeeDealAmounts(actor) ? (h.text ?? '') : (h.text ?? '').replace(/ \(₹[^)]*\)/, ''),
+          // Amounts live in their own field and are added only for people who may see them.
+          text: canSeeDealAmounts(actor) && h.amounts ? `${h.text ?? ''} (${h.amounts})` : (h.text ?? ''),
         })),
     };
     res.json({ lead: detail });
@@ -191,6 +198,8 @@ export function leadsRoutes(realtime: Realtime): Router {
   r.patch('/:id', async (req, res) => {
     const l = await load(req, true);
     const input = parse(updateLeadSchema, req.body);
+    // Follow-ups are for leads; a closed client has none.
+    if (l.deal) delete input.nextFollowUp;
     Object.assign(l, input);
     await l.save();
     changed(l);
@@ -209,7 +218,7 @@ export function leadsRoutes(realtime: Realtime): Router {
     l.closedAt = new Date();
     l.nextFollowUp = null;
     l.deal = { amount: input.amount, advancePaid: input.advancePaid, deliveryDate: input.deliveryDate, developerId: dev._id };
-    log(l, me, `closed the deal (${rupees(input.amount)}, ${rupees(input.advancePaid)} advance)`);
+    log(l, me, 'closed the deal', `${rupees(input.amount)}, ${rupees(input.advancePaid)} advance`);
     await l.save();
     await notifyDeveloper(l, dev.id as string, me);
     changed(l);
@@ -228,7 +237,10 @@ export function leadsRoutes(realtime: Realtime): Router {
       throw new HttpError(409, 'HAS_DEAL', 'This lead already has a closed deal.');
     }
     const me = req.auth!.user;
-    if (status === 'talking') l.openedAt = new Date();
+    if (status === 'talking') {
+      l.openedAt = new Date();
+      l.nextFollowUp = null; // reopened: set a fresh follow-up rather than showing an old one as overdue
+    }
     l.status = status;
     log(l, me, status === 'lost' ? 'marked it as lost' : `moved it to ${LEAD_STATUS_LABEL[status]}`);
     await l.save();

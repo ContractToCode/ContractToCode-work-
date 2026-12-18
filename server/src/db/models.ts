@@ -136,7 +136,8 @@ const leadSchema = new Schema(
       default: null,
     },
     history: {
-      type: [new Schema({ at: Date, byId: Schema.Types.ObjectId, text: String }, { _id: false })],
+      // `amounts` is kept apart from the text so it can be left out for people who may not see deal amounts.
+      type: [new Schema({ at: Date, byId: Schema.Types.ObjectId, text: String, amounts: { type: String, default: '' } }, { _id: false })],
       default: [],
     },
   },
@@ -166,6 +167,7 @@ const taskSchema = new Schema(
   { timestamps: true },
 );
 taskSchema.index({ section: 1, status: 1, order: 1 });
+taskSchema.index({ status: 1, order: 1 });
 taskSchema.index({ assigneeId: 1, status: 1 });
 taskSchema.index({ clientId: 1 });
 taskSchema.index({ dueDate: 1 });
