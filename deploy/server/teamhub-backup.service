@@ -3,6 +3,7 @@ Description=Team Hub encrypted database backup to Backblaze B2
 After=network-online.target
 Wants=network-online.target
 ConditionPathExists=/etc/teamhub/backup.env
+OnFailure=teamhub-backup-failed.service
 
 [Service]
 Type=oneshot

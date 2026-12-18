@@ -8,7 +8,11 @@ IP="${1:?usage: sudo bash setup-server.sh <elastic-ip>}"
 [[ $IP =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]] || { echo "Not an IPv4 address: $IP" >&2; exit 1; }
 HOST="${IP//./-}.sslip.io"   # free name that points at this IP, so HTTPS works without a domain
 HERE="$(cd "$(dirname "$0")" && pwd)"
-NODE_MAJOR=26
+# Pinned Node.js release and its official SHA-256 fingerprints (from nodejs.org SHASUMS256.txt).
+# To upgrade: change the version and both hashes together.
+NODE_VERSION=v26.15.1
+NODE_SHA256_arm64=47740c479c839dec174bfffccda8207540211c4d33031759fa168472f2fa6420
+NODE_SHA256_x64=382e7f8a496c242fcfa2063d23d7904cb5b0629a6cb059e26548f047511e41ae
 export DEBIAN_FRONTEND=noninteractive
 
 echo "== System updates (and automatic security updates from now on)"
@@ -18,14 +22,13 @@ apt-get -y -q install ca-certificates curl gnupg xz-utils unattended-upgrades ag
   debian-keyring debian-archive-keyring apt-transport-https
 dpkg-reconfigure -f noninteractive unattended-upgrades
 
-echo "== Node.js ${NODE_MAJOR} (official build, checksum verified)"
+echo "== Node.js ${NODE_VERSION} (official build, pinned fingerprint)"
 case "$(dpkg --print-architecture)" in amd64) NARCH=x64 ;; arm64) NARCH=arm64 ;; *) echo "Unsupported CPU" >&2; exit 1 ;; esac
+HASH_VAR="NODE_SHA256_${NARCH}"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
-BASE="https://nodejs.org/dist/latest-v${NODE_MAJOR}.x"
-curl -fsSL "$BASE/SHASUMS256.txt" -o "$TMP/SHASUMS256.txt"
-FILE="$(grep -oE "node-v[0-9.]+-linux-${NARCH}\.tar\.xz" "$TMP/SHASUMS256.txt" | head -1)"
-curl -fsSL "$BASE/$FILE" -o "$TMP/$FILE"
-(cd "$TMP" && grep " $FILE\$" SHASUMS256.txt | sha256sum -c -)
+FILE="node-${NODE_VERSION}-linux-${NARCH}.tar.xz"
+curl -fsSL "https://nodejs.org/dist/${NODE_VERSION}/${FILE}" -o "$TMP/$FILE"
+echo "${!HASH_VAR}  $TMP/$FILE" | sha256sum -c -
 rm -rf /opt/node && mkdir -p /opt/node && tar -xJf "$TMP/$FILE" -C /opt/node --strip-components=1
 for b in node npm npx; do ln -sf "/opt/node/bin/$b" "/usr/local/bin/$b"; done
 node --version
@@ -65,5 +68,6 @@ systemctl enable teamhub.service
 systemctl reload-or-restart caddy
 
 echo
+[[ -f /var/run/reboot-required ]] && echo "A reboot is needed to finish system updates (bootstrap does this)."
 echo "Done. The app will live at: https://${HOST}"
 echo "Next: the owner runs   sudo teamhub-secrets   (MongoDB connection string), then the first deploy."

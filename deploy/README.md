@@ -35,6 +35,7 @@ one-line edit.
      - **Add security group rule:** HTTP, port 80, Source **Anywhere** (needed to get the HTTPS certificate).
      - **Add security group rule:** HTTPS, port 443, Source **Anywhere**.
    - **Storage:** 20 GiB **gp3**.
+   - **Advanced details**: **Metadata version** → **V2 only (token required)**; leave **IAM instance profile** empty.
    - **Launch instance**.
 3. Give it a fixed address: **EC2** → **Elastic IPs** → **Allocate Elastic IP address** → **Allocate**.
    Then **Actions** → **Associate Elastic IP address** → choose the `teamhub` instance → **Associate**.
@@ -44,14 +45,15 @@ If your home or office internet IP changes and SSH stops connecting, edit the SS
 
 ## 3. MongoDB Atlas: the database (about 5 minutes)
 
-1. **Create** a cluster → **M0 (Free)** → provider **AWS**, region **Mumbai (ap-south-1)** → name `teamhub`.
-2. **Database Access** → **Add New Database User**:
+1. **Clusters** → **Create** → **M0 (Free)** → provider **AWS**, region **Mumbai (ap-south-1)** → name `teamhub`.
+2. **Security → Database Access** → **Add New Database User**:
    - Username: `teamhub`
    - **Autogenerate Secure Password** → copy it somewhere safe for a few minutes.
    - Role: **Read and write to any database**.
-3. **Network Access** → **Add IP Address** → enter the **Elastic IP** from step 2 → **Confirm**.
-   Remove `0.0.0.0/0` if it's in the list: the database must accept only your server.
-4. **Database** → **Connect** → **Drivers** → copy the connection string
+3. **Security → Network Access** → **Add IP Address** → enter the **Elastic IP** from step 2 → **Confirm**.
+   Then delete every other entry, including `0.0.0.0/0` and your own IP that the quick-start may have added:
+   the database must accept only your server.
+4. **Clusters** → **Connect** → **Drivers** → copy the connection string
    (`mongodb+srv://teamhub:<db_password>@teamhub.xxxxx.mongodb.net/?…`).
    You'll paste it in step 6 with the real password in place of `<db_password>`.
 
@@ -71,7 +73,7 @@ Send just these two things in chat: the **Elastic IP**, and the **path** of the 
 
 ## 6. You: enter the database secret, on the server
 
-In a terminal on this computer (Claude will give you the exact line):
+In **PowerShell** on this computer (Claude will give you the exact line):
 
 ```bash
 ssh -t -i C:\Users\you\.ssh\teamhub.pem ubuntu@<ip> sudo teamhub-secrets
@@ -94,17 +96,19 @@ Paste the connection string when asked. Typing is hidden. It prints a **one-time
 ## Backups (when you have a Backblaze B2 account)
 
 Daily at 02:30 IST, encrypted. The server only has the *public* key, so even someone who broke into the
-server couldn't read old backups. The server's B2 key can't delete files, and copies older than 14 days
-are removed by B2 itself.
+server couldn't read old backups. **Object Lock** makes every backup undeletable for 14 days, by anyone,
+including a stolen server key. After that, B2's lifecycle rule removes it. If a backup fails, a loud line is written
+to the server log (and, if you later choose a free alert service, you get notified).
 
 1. **Your encryption key:** in PowerShell run `winget install FiloSottile.age`, then `age-keygen -o teamhub-backup-key.txt`.
    - The file holds your **private key**. Keep it in your password manager and somewhere offline: without it, backups can't be opened.
    - The line `# public key: age1…` is the **public key**, used in step 3.
 2. **Backblaze B2:**
-   - **Buckets** → **Create a Bucket**: name e.g. `ctc-teamhub-backups`, **Private**.
-   - Open the bucket's **Lifecycle Settings** → **Keep only the last version… / custom**, so files are deleted **14 days** after upload.
-   - **Application Keys** → **Add a New Application Key**: allow access to that bucket only, type **Read and Write**.
-     Deselect **deleteFiles** if your screen shows individual capabilities.
+   - **Buckets** → **Create a Bucket**: name e.g. `ctc-teamhub-backups`, **Private**, **Object Lock: Enable**.
+     Then on the bucket: **Object Lock** → default retention **Compliance**, **14 days**.
+   - The bucket's **Lifecycle Settings** → **Use custom lifecycle rules**: file prefix `teamhub-`,
+     hide files **14** days after uploading, delete **1** day after hiding.
+   - **Application Keys** → **Add a New Application Key**: access to that bucket only, **Read and Write**.
 3. On the server: `ssh -t -i … ubuntu@<ip> sudo teamhub-backup-setup`.
    It asks for the bucket, keyID, applicationKey (hidden) and your **public** key, then runs the first backup.
 4. **Prove a restore works:** `ssh -t -i … ubuntu@<ip> sudo teamhub-restore-test`.

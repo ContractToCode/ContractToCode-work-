@@ -11,3 +11,5 @@ for f in server/*; do sed 's/\r$//' "$f" > "$STAGE/$(basename "$f")"; done
 ssh "${SSH[@]}" "ubuntu@${IP}" 'rm -rf /tmp/teamhub-setup && mkdir -p /tmp/teamhub-setup'
 scp "${SSH[@]}" "$STAGE"/* "ubuntu@${IP}:/tmp/teamhub-setup/"
 ssh "${SSH[@]}" "ubuntu@${IP}" "sudo bash /tmp/teamhub-setup/setup-server.sh ${IP} && rm -rf /tmp/teamhub-setup"
+# Finish kernel/security updates with one reboot (takes about a minute).
+ssh "${SSH[@]}" "ubuntu@${IP}" '[ -f /var/run/reboot-required ] && sudo systemctl reboot || true'

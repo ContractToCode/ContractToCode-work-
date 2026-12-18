@@ -1,0 +1,10 @@
+[Unit]
+Description=Report a failed Team Hub backup
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/teamhub/backup.env
+# Always leaves a loud line in the system log. If the owner adds BACKUP_ALERT_URL (e.g. a free dead-man's-switch
+# check URL) to backup.env, it is pinged too. Off unless the owner chooses a service.
+ExecStart=/bin/sh -c 'echo "TEAM HUB BACKUP FAILED - check: journalctl -u teamhub-backup" | systemd-cat -p err -t teamhub-backup; [ -n "$BACKUP_ALERT_URL" ] && curl -fsS -m 10 "$BACKUP_ALERT_URL/fail" >/dev/null || true'
+DynamicUser=true

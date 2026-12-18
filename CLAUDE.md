@@ -9,7 +9,7 @@ Full plan: `PLAN.md`. Screen specs: `design/SCREENS.md`.
 - [x] Plan v2 approved by owner → then install skills
 - [x] Stage A: tokens, components, setup/login, people & roles, design-preview screenshots of new screens (approved 17 Dec 2026)
 - [x] Stage B: my day, founder dashboard, section page, More, replies + notifications (built 18 Dec 2026, awaiting owner approval)
-- [ ] Stage C: first deployment (started 18 Dec 2026; no domain yet → sslip.io HTTPS)
+- [ ] Stage C: first deployment — scripts, guide and production rehearsal done; going live PAUSED by owner (18 Dec 2026). Resume: owner does deploy/README.md steps 1–4.
 - [ ] Stage D: leads & clients, tasks, calendar
 - [ ] Stage E: chat
 - [ ] Stage F: calls
@@ -66,7 +66,7 @@ Owner's choice (18 Dec 2026): everything on **AWS EC2** Mumbai (ap-south-1) — 
 - No domain yet: HTTPS on a free `<ip-with-dashes>.sslip.io` name (Caddy, automatic certificate). Moving to `hub.<domain>` later = change APP_ORIGIN + Caddy host. Never serve over plain HTTP.
 - EC2: Ubuntu 24.04 LTS, Elastic IP, Caddy HTTPS, systemd restart + hardening, SSH from the owner's IP only. Atlas allowlisted to the Elastic IP only.
 - Secrets live only in `/etc/teamhub/env` on the server (root, 600), entered by the owner on the server — never in chat, Git or the client.
-- Daily mongodump encrypted with `age` (public key on server, private key only with the owner) → Backblaze B2 (owner creates account; key without delete rights; bucket lifecycle keeps 14 days), tested restore. AWS billing alert. No other paid service without asking.
+- Daily mongodump encrypted with `age` (public key on server, private key only with the owner) → Backblaze B2 (owner creates account; Object Lock 14-day compliance retention + lifecycle delete), tested restore. AWS billing alert. No other paid service without asking.
 - Scripts and the owner's step-by-step guide: `deploy/`.
 
 ## Definition of done (every stage)
