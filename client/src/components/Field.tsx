@@ -68,3 +68,55 @@ export const Field = forwardRef<HTMLInputElement, FieldProps>(function Field(
     </div>
   );
 });
+
+interface TextAreaFieldProps {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  rows?: number;
+  error?: string | undefined;
+  /** Blocker fields use the red label from the screens. */
+  tone?: 'default' | 'blocker';
+  maxLength?: number;
+}
+
+export function TextAreaField({
+  label,
+  value,
+  onChange,
+  placeholder,
+  rows = 3,
+  error,
+  tone = 'default',
+  maxLength,
+}: TextAreaFieldProps) {
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-2">
+      <label
+        htmlFor={id}
+        className={['text-label-lg', tone === 'blocker' ? 'text-on-blocker-tint' : 'text-on-surface'].join(' ')}
+      >
+        {label}
+      </label>
+      <textarea
+        id={id}
+        rows={rows}
+        value={value}
+        placeholder={placeholder}
+        maxLength={maxLength}
+        onChange={(e) => onChange(e.target.value)}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-err` : undefined}
+        className={[inputClass, 'min-h-20 resize-y'].join(' ')}
+      />
+      {error ? (
+        <p id={`${id}-err`} role="alert" className="flex items-start gap-1.5 text-label-md text-on-blocker-tint">
+          <Icon name="error" size={16} className="mt-px" />
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}

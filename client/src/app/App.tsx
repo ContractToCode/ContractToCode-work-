@@ -1,8 +1,8 @@
 import { lazy, Suspense, useEffect, type ReactNode } from 'react';
-import { createBrowserRouter, Navigate, Outlet, RouterProvider, Link } from 'react-router';
+import { createBrowserRouter, Navigate, Outlet, RouterProvider, Link, useParams } from 'react-router';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { LazyMotion, MotionConfig, domAnimation } from 'motion/react';
-import { canManagePeople } from '@hub/shared/roles.ts';
+import { ACTIVE_SECTION_IDS, canManagePeople, canSeeDashboard, canSeeSection, type SectionId } from '@hub/shared/roles.ts';
 import type { Me } from '@hub/shared/types.ts';
 import { ApiError, setSignedOutHandler } from '../lib/api.ts';
 import { clearSignedIn, useMe } from '../lib/auth.ts';
@@ -18,6 +18,29 @@ const PeoplePage = lazy(() =>
 const AccountPage = lazy(() =>
   import('../features/account/AccountPage.tsx').then((m) => ({ default: m.AccountPage })),
 );
+const MorePage = lazy(() =>
+  import('../features/account/MorePage.tsx').then((m) => ({ default: m.MorePage })),
+);
+const MyDayPage = lazy(() =>
+  import('../features/my-day/MyDayPage.tsx').then((m) => ({ default: m.MyDayPage })),
+);
+const DashboardPage = lazy(() =>
+  import('../features/dashboard/DashboardPage.tsx').then((m) => ({ default: m.DashboardPage })),
+);
+const SectionPage = lazy(() =>
+  import('../features/sections/SectionPage.tsx').then((m) => ({ default: m.SectionPage })),
+);
+
+/** /sections/:section — only sections that exist, and only ones the person may see. */
+function SectionRoute({ me }: { me: Me }) {
+  const { section } = useParams();
+  const s = section as SectionId;
+  if (!(ACTIVE_SECTION_IDS as string[]).includes(s) || !canSeeSection(me, s)) {
+    return <Navigate to={`/sections/${me.section === 'founders' ? 'bde' : me.section}`} replace />;
+  }
+  return <SectionPage key={s} me={me} section={s} />;
+}
+
 // Dev-only gallery of screens awaiting the owner's approval. Never part of the production build.
 const DesignPreview = import.meta.env.DEV
   ? lazy(() =>
@@ -122,6 +145,21 @@ const router = createBrowserRouter([
         ),
       },
       { path: '/account', element: <Session>{(me) => <AccountPage me={me} />}</Session> },
+      { path: '/more', element: <Session>{(me) => <MorePage me={me} />}</Session> },
+      { path: '/my-day', element: <Session>{(me) => <MyDayPage me={me} />}</Session> },
+      {
+        path: '/dashboard',
+        element: (
+          <Session>
+            {(me) => (canSeeDashboard(me) ? <DashboardPage me={me} /> : <Navigate to="/" replace />)}
+          </Session>
+        ),
+      },
+      {
+        path: '/sections',
+        element: <Session>{(me) => <Navigate to={`/sections/${me.section === 'founders' ? 'bde' : me.section}`} replace />}</Session>,
+      },
+      { path: '/sections/:section', element: <Session>{(me) => <SectionRoute me={me} />}</Session> },
       ...(DesignPreview ? [{ path: '/design-preview/*', element: <DesignPreview /> }] : []),
       { path: '*', element: <NotFound /> },
     ],

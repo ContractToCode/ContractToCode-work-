@@ -4,6 +4,8 @@ import { expectAccessible, signIn } from './helpers.ts';
 test.beforeEach(async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await signIn(page, 'aarav@contracttocode.in');
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.goto('/people');
   await expect(page.getByRole('heading', { name: 'People & Roles' })).toBeVisible();
 });
 

@@ -7,8 +7,8 @@ Full plan: `PLAN.md`. Screen specs: `design/SCREENS.md`.
 
 - [x] Section 1: designs extracted to `/design`, SCREENS.md, skills audited, owner answered questions (17 Dec 2026)
 - [ ] Plan v2 approved by owner → then install skills
-- [x] Stage A: tokens, components, setup/login, people & roles, design-preview screenshots of new screens (built 17 Dec 2026, awaiting owner approval)
-- [ ] Stage B: my day, founder dashboard, section page
+- [x] Stage A: tokens, components, setup/login, people & roles, design-preview screenshots of new screens (approved 17 Dec 2026)
+- [x] Stage B: my day, founder dashboard, section page, More, replies + notifications (built 18 Dec 2026, awaiting owner approval)
 - [ ] Stage C: first deployment (domain confirmed by owner before this stage)
 - [ ] Stage D: leads & clients, tasks, calendar
 - [ ] Stage E: chat
@@ -26,8 +26,9 @@ One repo: `/client`, `/server`, `/shared`. Express serves the built client. Ask 
 ## Commands
 
 - `npm run dev` — API on :3000 (in-memory MongoDB, sample people, password in `server/src/dev/seed.ts`) + Vite on http://localhost:5173. Design preview: `/design-preview` (dev only).
+  The owner's own local Founder login comes from git-ignored `.env.dev.local` (HUB_OWNER_NAME/EMAIL/PASSWORD); never put it in code or commit it.
 - `npm run check` — typecheck (shared, server, client) + ESLint + server tests (Vitest, real Mongo in memory).
-- `npm run e2e` — builds the client, then Playwright + axe-core on every screen; screenshots at 390/768/1440 go to `screenshots/stage-a/`.
+- `npm run e2e` — builds the client, then Playwright + axe-core on every screen; screenshots at 390/768/1440 go to `screenshots/stage-a/` and `screenshots/stage-b/`.
 - `npm run build` / `npm start` — production client build; Express serves it (needs `.env`: MONGODB_URI, APP_ORIGIN, SETUP_TOKEN).
 - `npm run icons -w client` — regenerate the Material Symbols subset after adding an icon name to `client/scripts/gen-icons.mjs`.
 - Node 26 runs server `.ts` directly (type stripping): import with `.ts` extensions, no enums or parameter properties. Mongo filters with `$` operators built by our code must be wrapped in `mongoose.trusted()` (sanitizeFilter is on).
@@ -61,7 +62,12 @@ argon2id passwords, httpOnly secure session cookies, CSRF, login rate limits, Zo
 
 ## Hosting (Stage C)
 
-Lightsail Mumbai 2 GB, `hub.<owner's domain>`, Caddy HTTPS, systemd restart, Atlas allowlisted to server IP only. Daily mongodump encrypted with `age` → Backblaze B2 (owner creates account), keep 14 daily copies, tested restore. AWS billing alert. No other paid service without asking.
+Owner's choice (18 Dec 2026): frontend on **Vercel**, backend (Express + Socket.IO) on **AWS EC2** Mumbai (ap-south-1), database **MongoDB Atlas** M0.
+- Both on the owner's domain (e.g. `hub.<domain>` → Vercel, `api.hub.<domain>` → EC2) so session cookies stay same-site; a `*.vercel.app` address would break sign-in.
+- Socket.IO connects straight to the EC2 address (Vercel rewrites can't proxy WebSockets). Server needs CORS with credentials for the app origin only; Origin/CSRF checks keep using APP_ORIGIN.
+- EC2: Elastic IP, Caddy HTTPS, systemd restart. Atlas allowlisted to that IP only.
+- Open questions before Stage C: domain; Vercel Pro (~$20/member/month, Hobby is non-commercial only) vs serving the client from EC2.
+- Daily mongodump encrypted with `age` → Backblaze B2 (owner creates account), keep 14 daily copies, tested restore. AWS billing alert. No other paid service without asking.
 
 ## Definition of done (every stage)
 

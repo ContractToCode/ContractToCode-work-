@@ -28,10 +28,22 @@ export function useRealtime(userId: string | null): void {
         const wait = Math.min(1000 * 2 ** attempts++, 30_000);
         retry = window.setTimeout(() => !cancelled && !s.connected && s.connect(), wait);
       };
-      s.on('connect', () => (attempts = 0));
       s.on('disconnect', (reason) => reason === 'io server disconnect' && reconnectSoon());
       // Deactivated or password reset elsewhere: re-check who we are. If the session is gone, the app shows sign-in.
       s.on('session:revoked', () => void qc.invalidateQueries({ queryKey: meKey }));
+      // Daily updates: events carry only a date/section; we refetch through the permission-checked API.
+      const refresh = (...keys: string[]) => keys.forEach((k) => void qc.invalidateQueries({ queryKey: [k] }));
+      s.on('update:changed', () => refresh('dashboard', 'grid', 'section'));
+      s.on('update:reply', () => refresh('dashboard', 'my-update'));
+      s.on('notification:new', () => refresh('notifications', 'my-update'));
+      s.on('presence', () => refresh('dashboard', 'section'));
+      // After a reconnect we may have missed events: refetch what's on screen.
+      let connectedBefore = false;
+      s.on('connect', () => {
+        attempts = 0;
+        if (connectedBefore) refresh('dashboard', 'grid', 'section', 'notifications', 'my-update');
+        connectedBefore = true;
+      });
       // Role changed: refresh everything we know (the reconnect puts us in the right rooms).
       s.on('session:changed', () => void qc.invalidateQueries());
       s.on('connect_error', async () => {

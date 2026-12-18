@@ -3,11 +3,13 @@ import AxeBuilder from '@axe-core/playwright';
 
 export const PASSWORD = 'hub-dev-password-1';
 
-export async function signIn(page: Page, email: string, password = PASSWORD) {
+/** Signs in and waits until the app has left /login. Pass `expectRefusal` when the sign-in should fail. */
+export async function signIn(page: Page, email: string, password = PASSWORD, opts: { expectRefusal?: boolean } = {}) {
   await page.goto('/login');
   await page.getByLabel('Work email').fill(email);
   await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Sign in to Team Hub' }).click();
+  if (!opts.expectRefusal) await page.waitForURL((u) => !u.pathname.endsWith('/login'));
 }
 
 /** Fails on any WCAG 2.2 A/AA violation. */

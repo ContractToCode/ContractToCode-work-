@@ -123,6 +123,11 @@
   .on-dark :focus-visible {
     outline-color: var(--color-on-primary);
   }
+  @media (width < 64rem) {
+    .plain-mobile :focus-visible {
+      outline-color: var(--color-primary);
+    }
+  }
   ::selection {
     background: var(--color-developers-tint);
   }
@@ -164,4 +169,11 @@
 }
 @utility safe-bottom {
   padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* Phones: keep a focused field clear of the fixed bottom bar (web interface guidelines). */
+@media (width < 64rem) {
+  html {
+    scroll-padding-bottom: 5rem;
+  }
 }

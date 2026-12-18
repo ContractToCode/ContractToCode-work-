@@ -6,6 +6,7 @@ import type { Me } from '@hub/shared/types.ts';
 import { Avatar } from '../components/Identity.tsx';
 import { Icon } from '../components/Icon.tsx';
 import { useSignOut } from '../lib/auth.ts';
+import { useUnreadByPage } from '../features/updates/api.ts';
 import { DESKTOP_NAV, MOBILE_TABS, visible, type NavItem } from './nav.ts';
 
 /** Hero / top-bar colour. Founders = near-black, sections take their own colour (from the screens). */
@@ -27,10 +28,14 @@ interface AppFrameProps {
   tone: Tone;
   /** Hero height: 'compact' (People, Tasks, Chat) or 'roomy' (Dashboard, My day, Sections) — as in the screens. */
   heroSize?: 'compact' | 'roomy';
+  /** Phone layout uses a plain white header (My day, screen 9); the tone colour starts at desktop width. */
+  plainOnMobile?: boolean;
   /** Design-preview only: show the planned navigation, including screens not built yet. */
   plannedNav?: boolean;
   /** Hero band content (chips, H1, actions) — sits on the tone colour. */
   hero: ReactNode;
+  /** Full-width strip at the top of the content (My day numbers). */
+  band?: ReactNode;
   children: ReactNode;
 }
 
@@ -39,7 +44,9 @@ export function AppFrame({
   tone,
   hero,
   children,
+  band,
   heroSize = 'compact',
+  plainOnMobile = false,
   plannedNav = false,
 }: AppFrameProps) {
   const tabs = pick(MOBILE_TABS, me, plannedNav);
@@ -52,12 +59,22 @@ export function AppFrame({
       >
         Skip to content
       </a>
-      <div className={[toneBg[tone], tone === 'bde' ? '' : 'on-dark'].join(' ')}>
-        <TopBar me={me} tone={tone} plannedNav={plannedNav} />
+      <div
+        className={[
+          toneBg[tone],
+          tone === 'bde' ? '' : 'on-dark',
+          plainOnMobile ? 'plain-mobile max-lg:border-b max-lg:border-outline-variant max-lg:bg-surface max-lg:text-on-surface' : '',
+        ].join(' ')}
+      >
+        {/* Screen 9: the phone My day has no top bar — the bottom bar carries navigation. */}
+        <div className={plainOnMobile ? 'max-lg:hidden' : undefined}>
+          <TopBar me={me} tone={tone} plannedNav={plannedNav} plain={plainOnMobile} />
+        </div>
         <section
           className={[
             'page flex flex-wrap items-end justify-between gap-gutter-md py-gutter-lg',
             heroSize === 'roomy' ? 'lg:py-gutter-xl' : '',
+            plainOnMobile ? 'max-lg:pt-gutter-md max-lg:pb-gutter-md' : '',
           ].join(' ')}
         >
           {hero}
@@ -66,14 +83,12 @@ export function AppFrame({
       <m.main
         id="main"
         tabIndex={-1}
-        className={[
-          'page flex-1 py-gutter-lg outline-none lg:py-gutter-xl',
-          showTabs ? 'pb-24 lg:pb-gutter-xl' : '',
-        ].join(' ')}
+        className={['flex-1 outline-none', showTabs ? 'pb-16 lg:pb-0' : ''].join(' ')}
         initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0, transition: { duration: 0.2, ease: [0.2, 0, 0, 1] } }}
       >
-        {children}
+        {band}
+        <div className="page py-gutter-lg lg:py-gutter-xl">{children}</div>
       </m.main>
       {showTabs ? <BottomBar me={me} plannedNav={plannedNav} /> : null}
     </div>
@@ -83,10 +98,30 @@ export function AppFrame({
 const pick = (items: NavItem[], me: Me, planned: boolean) =>
   planned ? items.filter((i) => i.roles(me.role)) : visible(items, me.role);
 
-function TopBar({ me, tone, plannedNav }: { me: Me; tone: Tone; plannedNav: boolean }) {
+/** Unread replies on a nav item (My day / Dashboard). A number plus words for screen readers. */
+function Unread({ count }: { count: number | undefined }) {
+  if (!count) return null;
+  return (
+    <>
+      <span
+        aria-hidden="true"
+        className="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-blocker px-1.5 text-label-md text-on-blocker tabular"
+      >
+        {count}
+      </span>
+      <span className="sr-only"> ({count} new {count === 1 ? 'reply' : 'replies'})</span>
+    </>
+  );
+}
+
+function TopBar({ me, tone, plannedNav, plain }: { me: Me; tone: Tone; plannedNav: boolean; plain: boolean }) {
   const signOut = useSignOut();
+  const unread = useUnreadByPage(!plannedNav);
   const items = pick(DESKTOP_NAV, me, plannedNav);
-  const border = tone === 'founders' ? 'border-on-surface-variant/30' : 'border-black/10';
+  const border = [
+    tone === 'founders' ? 'border-on-surface-variant/30' : 'border-black/10',
+    plain ? 'max-lg:border-outline-variant' : '',
+  ].join(' ');
   return (
     <header className={['border-b', border].join(' ')}>
       <div className="page flex h-16 items-center justify-between gap-gutter-md">
@@ -107,6 +142,7 @@ function TopBar({ me, tone, plannedNav }: { me: Me; tone: Tone; plannedNav: bool
                 }
               >
                 {item.label}
+                <Unread count={unread[item.to]} />
               </NavLink>
             ))}
           </nav>
@@ -142,6 +178,7 @@ function TopBar({ me, tone, plannedNav }: { me: Me; tone: Tone; plannedNav: bool
 
 function BottomBar({ me, plannedNav }: { me: Me; plannedNav: boolean }) {
   const tabs = pick(MOBILE_TABS, me, plannedNav);
+  const unread = useUnreadByPage(!plannedNav);
   return (
     <nav
       aria-label="Main"
@@ -161,8 +198,20 @@ function BottomBar({ me, plannedNav }: { me: Me; plannedNav: boolean }) {
             ].join(' ')
           }
         >
-          <Icon name={t.icon} size={24} />
-          {t.label}
+          <span className="relative">
+            <Icon name={t.icon} size={24} />
+            {unread[t.to] ? (
+              <span aria-hidden="true" className="absolute -top-1 -right-2.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-blocker px-1 text-[13px] leading-none text-on-blocker tabular">
+                {unread[t.to]}
+              </span>
+            ) : null}
+          </span>
+          <span>
+            {t.label}
+            {unread[t.to] ? (
+              <span className="sr-only"> ({unread[t.to]} new {unread[t.to] === 1 ? 'reply' : 'replies'})</span>
+            ) : null}
+          </span>
         </NavLink>
       ))}
     </nav>

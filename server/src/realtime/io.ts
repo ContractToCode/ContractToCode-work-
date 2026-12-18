@@ -13,6 +13,13 @@ export interface Realtime {
   refreshUser(userId: string): void;
   /** One session signed out. */
   endSession(sessionId: string): void;
+  /** Is the person connected right now (any tab or device)? */
+  isOnline(userId: string): boolean;
+  /**
+   * Tell rooms that something changed. Payloads carry ids and dates only, never content:
+   * browsers refetch through the permission-checked API.
+   */
+  notify(rooms: string[], event: ServerEvent, payload: Record<string, string>): void;
   close(): Promise<void>;
   /** The underlying server, for emitting to rooms from feature modules (and tests). */
   readonly io: Server | null;
@@ -26,6 +33,8 @@ function readCookie(header: string | undefined, name: string): string | undefine
   }
   return undefined;
 }
+
+export type ServerEvent = 'update:changed' | 'update:reply' | 'notification:new' | 'presence';
 
 const MAX_TIMER_MS = 2 ** 31 - 1; // setTimeout limit (~24.8 days)
 
@@ -64,8 +73,20 @@ export function createRealtime(httpServer: HttpServer, appOrigin: string, cookie
     }
   });
 
+  const online = new Map<string, number>();
   io.on('connection', (socket) => {
-    void socket.join(roomsFor(socket.data.userId, socket.data.role, socket.data.sessionId));
+    const userId = socket.data.userId as string;
+    void socket.join(roomsFor(userId, socket.data.role, socket.data.sessionId));
+    // Founders see everyone's online state; section-mates see each other's (the section page shows it).
+    const presenceRooms = ['founders', `section:${sectionOf(socket.data.role)}`];
+    online.set(userId, (online.get(userId) ?? 0) + 1);
+    if (online.get(userId) === 1) io.to(presenceRooms).emit('presence', { userId });
+    socket.on('disconnect', () => {
+      const left = (online.get(userId) ?? 1) - 1;
+      if (left > 0) return void online.set(userId, left);
+      online.delete(userId);
+      io.to(presenceRooms).emit('presence', { userId });
+    });
     // A socket never outlives its session: drop it at expiry; the client reconnects and the handshake re-checks.
     const ms = Math.min(Math.max((socket.data.expiresAt as number) - Date.now(), 0), MAX_TIMER_MS);
     const timer = setTimeout(() => socket.disconnect(true), ms);
@@ -88,6 +109,10 @@ export function createRealtime(httpServer: HttpServer, appOrigin: string, cookie
     endSession(sessionId) {
       io.in(`session:${sessionId}`).disconnectSockets(true);
     },
+    isOnline: (userId) => (online.get(userId) ?? 0) > 0,
+    notify(rooms, event, payload) {
+      if (rooms.length) io.to(rooms).emit(event, payload);
+    },
     close: () => new Promise((resolve) => void io.close(() => resolve())),
     io,
   };
@@ -98,6 +123,8 @@ export const noopRealtime: Realtime = {
   revokeUser() {},
   refreshUser() {},
   endSession() {},
+  isOnline: () => false,
+  notify() {},
   close: async () => {},
   io: null,
 };

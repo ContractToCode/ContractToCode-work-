@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ROLE_IDS } from './roles.ts';
+import { REPLY_TEXT_MAX, UPDATE_TEXT_MAX, isIsoDate } from './updates.ts';
 
 import { PASSWORD_MIN } from './constants.ts';
 export { PASSWORD_MIN };
@@ -77,6 +78,29 @@ export const updatePersonSchema = z
 
 export const objectIdSchema = z.string().regex(/^[a-f0-9]{24}$/i, 'Invalid id.');
 
+const updateText = z.string().max(UPDATE_TEXT_MAX, `Keep it under ${UPDATE_TEXT_MAX} characters.`);
+
+/** Autosave body for My day. Metric keys are checked against the person's role on the server. */
+export const saveUpdateSchema = z.object({
+  /** The IST day the form was opened for. Saving is refused once that day is over. */
+  date: z.string().refine(isIsoDate, 'Invalid date.'),
+  done: updateText,
+  next: updateText,
+  blockers: updateText,
+  metrics: z.record(z.string().regex(/^[a-z]{2,20}$/), z.number().min(0).max(1000).multipleOf(0.5)),
+});
+
+export const replySchema = z.object({
+  text: z.string().trim().min(1, 'Write a reply first.').max(REPLY_TEXT_MAX, `Keep it under ${REPLY_TEXT_MAX} characters.`),
+});
+
+export const postUpdateSchema = z.object({ date: z.string().refine(isIsoDate, 'Invalid date.') });
+
+export const dateSchema = z.string().refine(isIsoDate, 'Use a date like 2026-12-17.');
+
+export const markReadSchema = z.object({ ids: z.array(z.string().regex(/^[a-f0-9]{24}$/i)).max(200).optional() });
+
+export type SaveUpdateInput = z.infer<typeof saveUpdateSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type SetupInput = z.infer<typeof setupSchema>;
 export type FirstLoginInput = z.infer<typeof firstLoginSchema>;

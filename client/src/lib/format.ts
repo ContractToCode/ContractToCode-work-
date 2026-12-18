@@ -45,3 +45,23 @@ export function istDateTime(iso: string): string {
   const d = new Date(iso);
   return `${dayFmt.format(d)}, ${timeFmt.format(d)} IST`;
 }
+
+/** "18:05" in IST. */
+export function istTime(iso: string): string {
+  return timeFmt.format(new Date(iso));
+}
+
+const dayFormats = {
+  long: new Intl.DateTimeFormat('en-IN', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'short' }),
+  full: new Intl.DateTimeFormat('en-IN', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' }),
+  short: new Intl.DateTimeFormat('en-IN', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }),
+  dayMonth: new Intl.DateTimeFormat('en-IN', { timeZone: 'UTC', day: '2-digit', month: 'short' }),
+};
+
+/** Format an IST calendar day ("2026-12-17") — "Thursday, 17 Dec", "Thursday, 17 Dec 2026", "Thu, 17 Dec 2026", "17 Dec". */
+export function formatDay(date: string, style: keyof typeof dayFormats = 'long'): string {
+  return dayFormats[style].format(new Date(`${date}T12:00:00Z`)).replace(/,(?= \d{4})/, '');
+}
+
+/** Two-digit day of month for grid headers ("04"). */
+export const dayOfMonth = (date: string) => date.slice(8, 10);

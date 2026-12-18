@@ -25,7 +25,7 @@ export function setSignedOutHandler(fn: () => void): void {
 
 export async function api<T>(
   path: string,
-  init: { method?: string; body?: unknown; signal?: AbortSignal } = {},
+  init: { method?: string; body?: unknown; signal?: AbortSignal; keepalive?: boolean } = {},
 ): Promise<T> {
   const method = init.method ?? 'GET';
   const headers: Record<string, string> = { Accept: 'application/json' };
@@ -40,6 +40,8 @@ export async function api<T>(
       credentials: 'same-origin',
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
       signal: init.signal,
+      // Lets a final autosave finish even if the tab is closing.
+      keepalive: init.keepalive ?? false,
     });
   } catch (err) {
     if ((err as Error).name === 'AbortError') throw err;

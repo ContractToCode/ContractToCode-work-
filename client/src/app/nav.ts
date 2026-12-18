@@ -19,9 +19,9 @@ const team = (r: RoleId) => !isFounderLevel(r);
 
 /** Desktop top bar, in screen order. */
 export const DESKTOP_NAV: NavItem[] = [
-  { to: '/dashboard', label: 'Founder dashboard', icon: 'space_dashboard', roles: founders, built: false },
-  { to: '/my-day', label: 'My day', icon: 'today', roles: everyone, built: false },
-  { to: '/section', label: 'Sections', icon: 'group', roles: everyone, built: false },
+  { to: '/dashboard', label: 'Founder dashboard', icon: 'space_dashboard', roles: founders, built: true },
+  { to: '/my-day', label: 'My day', icon: 'today', roles: everyone, built: true },
+  { to: '/sections', label: 'Sections', icon: 'group', roles: everyone, built: true },
   { to: '/leads', label: 'Leads', icon: 'contacts', roles: (r) => founders(r) || bde(r), built: false },
   { to: '/tasks', label: 'Tasks', icon: 'task_alt', roles: everyone, built: false },
   { to: '/calendar', label: 'Calendar', icon: 'event', roles: everyone, built: false },
@@ -31,18 +31,18 @@ export const DESKTOP_NAV: NavItem[] = [
 
 /** Mobile bottom bar, as decided with the owner (labelled tabs, 4 max). */
 export const MOBILE_TABS: NavItem[] = [
-  { to: '/dashboard', label: 'Dashboard', icon: 'space_dashboard', roles: founders, built: false },
-  { to: '/my-day', label: 'My day', icon: 'today', roles: team, built: false },
+  { to: '/dashboard', label: 'Dashboard', icon: 'space_dashboard', roles: founders, built: true },
+  { to: '/my-day', label: 'My day', icon: 'today', roles: team, built: true },
   { to: '/leads', label: 'Leads', icon: 'contacts', roles: bde, built: false },
   { to: '/tasks', label: 'Tasks', icon: 'task_alt', roles: (r) => r !== 'bde', built: false },
   { to: '/chat', label: 'Chat', icon: 'chat_bubble', roles: everyone, built: false },
   { to: '/people', label: 'People', icon: 'manage_accounts', roles: founders, built: true },
-  { to: '/account', label: 'More', icon: 'menu', roles: team, built: true },
+  { to: '/more', label: 'More', icon: 'menu', roles: team, built: true },
 ];
 
 export const visible = (items: NavItem[], role: RoleId) => items.filter((i) => i.built && i.roles(role));
 
 /** Where each role lands after signing in. */
 export function homeFor(role: RoleId): string {
-  return isFounderLevel(role) ? '/people' : '/account';
+  return isFounderLevel(role) ? '/dashboard' : '/my-day';
 }

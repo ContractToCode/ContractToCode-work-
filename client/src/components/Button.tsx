@@ -2,7 +2,16 @@ import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import type { IconName } from '../design/icons.ts';
 import { Icon } from './Icon.tsx';
 
-type Variant = 'primary' | 'on-dark' | 'secondary' | 'secondary-dark' | 'danger' | 'success' | 'text';
+type Variant =
+  | 'primary'
+  | 'on-dark'
+  | 'secondary'
+  | 'secondary-dark'
+  | 'danger'
+  | 'success'
+  | 'text'
+  | 'bde'
+  | 'developers';
 type Size = 'md' | 'sm';
 
 const variants: Record<Variant, string> = {
@@ -15,6 +24,9 @@ const variants: Record<Variant, string> = {
   danger: 'bg-blocker text-on-blocker hover:bg-[#b91c1c] disabled:opacity-60',
   success: 'bg-online text-on-online hover:bg-[#166534] disabled:opacity-60',
   text: 'text-on-surface underline-offset-4 hover:underline disabled:text-on-surface-variant px-0!',
+  /** Section-coloured primary (mobile "Post today's update"). Dark text on orange, as in the screens. */
+  bde: 'bg-bde text-on-bde hover:bg-[#f2702a] disabled:opacity-60', // lighter on hover keeps dark text readable
+  developers: 'bg-developers text-on-developers hover:bg-[#1a3fe0] disabled:opacity-60',
 };
 const sizes: Record<Size, string> = {
   md: 'min-h-11 px-4 py-2.5 rounded-base',

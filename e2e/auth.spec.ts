@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { PASSWORD, expectAccessible, signIn } from './helpers.ts';
 
-test('founder signs in and lands on People', async ({ page }) => {
+test('founder signs in and lands on the dashboard; People is one click away', async ({ page }) => {
   await signIn(page, 'aarav@contracttocode.in');
-  await expect(page).toHaveURL(/\/people$/);
+  await expect(page).toHaveURL(/\/dashboard$/);
+  await page.getByRole('link', { name: 'People' }).first().click();
   await expect(page.getByRole('heading', { name: 'People & Roles' })).toBeVisible();
   await expect(page.getByText('11 active members')).toBeVisible();
   await expectAccessible(page, 'people');
@@ -21,10 +22,11 @@ test('wrong password shows a clear message and keeps the form usable', async ({ 
 
 test('BDE never sees People and is sent home if they try', async ({ page }) => {
   await signIn(page, 'priya@contracttocode.in');
-  await expect(page).toHaveURL(/\/account$/);
+  await expect(page).toHaveURL(/\/my-day$/);
   await expect(page.getByRole('link', { name: 'People' })).toHaveCount(0);
   await page.goto('/people');
-  await expect(page).toHaveURL(/\/account$/);
+  await expect(page).toHaveURL(/\/my-day$/);
+  await page.goto('/account');
   await expectAccessible(page, 'account');
 });
 
@@ -37,11 +39,11 @@ test('temporary password must be replaced at first sign-in', async ({ page }) =>
   await page.getByLabel('New password', { exact: true }).fill('kabir-own-password');
   await page.getByLabel('Confirm new password').fill('kabir-own-password');
   await page.getByRole('button', { name: 'Save password & continue' }).click();
-  await expect(page).toHaveURL(/\/account$/);
+  await expect(page).toHaveURL(/\/my-day$/);
   await page.getByRole('button', { name: 'Sign out' }).first().click();
   await expect(page).toHaveURL(/\/login$/);
   await signIn(page, 'kabir@contracttocode.in', 'kabir-own-password');
-  await expect(page).toHaveURL(/\/account$/);
+  await expect(page).toHaveURL(/\/my-day$/);
 });
 
 test('first-time setup tab works in one step', async ({ page, request }) => {
@@ -63,18 +65,19 @@ test('first-time setup tab works in one step', async ({ page, request }) => {
   await page.getByLabel('New password', { exact: true }).fill('neha-own-password');
   await page.getByLabel('Confirm new password').fill('neha-own-password');
   await page.getByRole('button', { name: 'Save password & continue' }).click();
-  await expect(page).toHaveURL(/\/account$/);
+  await expect(page).toHaveURL(/\/my-day$/);
   await expect(page.getByText('Neha Gupta').first()).toBeVisible();
 });
 
 test('deactivating someone signs them out live, without a refresh', async ({ browser }) => {
   const meera = await (await browser.newContext()).newPage();
   await signIn(meera, 'meera@contracttocode.in');
-  await expect(meera).toHaveURL(/\/account$/);
+  await expect(meera).toHaveURL(/\/my-day$/);
   await meera.waitForTimeout(1500); // live connection starts after first paint
 
   const founder = await (await browser.newContext()).newPage();
   await signIn(founder, 'aarav@contracttocode.in');
+  await founder.goto('/people');
   const row = founder.getByRole('row', { name: /Meera Krishnan/ });
   await row.getByRole('button', { name: 'More actions for Meera Krishnan' }).click();
   await founder.getByRole('menuitem', { name: 'Deactivate' }).click();
@@ -82,7 +85,7 @@ test('deactivating someone signs them out live, without a refresh', async ({ bro
   await expect(row.getByText('Deactivated').filter({ visible: true })).toBeVisible();
 
   await expect(meera).toHaveURL(/\/login$/, { timeout: 10_000 });
-  await signIn(meera, 'meera@contracttocode.in');
+  await signIn(meera, 'meera@contracttocode.in', undefined, { expectRefusal: true });
   await expect(meera.getByText('That email and password don’t match.')).toBeVisible();
 });
 
@@ -96,6 +99,10 @@ test('first Founder setup on an empty server, once only', async ({ page }) => {
   await page.getByLabel('Password', { exact: true }).fill('aarav-founder-pw');
   await page.getByLabel('Confirm password').fill('aarav-founder-pw');
   await page.getByRole('button', { name: 'Create Founder account' }).click();
+  await expect(page).toHaveURL(/4311\/dashboard$/);
+  await expect(page.getByRole('heading', { name: 'It’s just you so far' })).toBeVisible();
+  await expectAccessible(page, 'empty dashboard');
+  await page.getByRole('link', { name: 'Add people' }).click();
   await expect(page).toHaveURL(/4311\/people$/);
   await expect(page.getByRole('heading', { name: 'It’s just you so far' })).toBeVisible();
 });

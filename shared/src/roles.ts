@@ -22,8 +22,8 @@ export const ROLES = {
     managesPeople: true,
     /** Only roles with this flag may create, change, reset or remove a Founder. */
     managesFounders: true,
-    /** Which daily-update form this role fills in (null = none required). */
-    updateForm: null,
+    /** Which daily-update form this role fills in (see METRICS in updates.ts). */
+    updateForm: 'founder',
   },
   cofounder: {
     id: 'cofounder',
@@ -32,7 +32,7 @@ export const ROLES = {
     seesAllSections: true,
     managesPeople: true,
     managesFounders: false,
-    updateForm: null,
+    updateForm: 'founder',
   },
   bde: {
     id: 'bde',
@@ -61,7 +61,7 @@ export const ROLES = {
     seesAllSections: boolean;
     managesPeople: boolean;
     managesFounders: boolean;
-    updateForm: 'bde' | 'developer' | null;
+    updateForm: 'founder' | 'bde' | 'developer';
   }
 >;
 
@@ -115,4 +115,14 @@ export function assignableRoles(actor: Actor): RoleId[] {
 /** May the actor see data that belongs to `section`? */
 export function canSeeSection(actor: Actor, section: SectionId): boolean {
   return isFounderLevel(actor.role) || sectionOf(actor.role) === section;
+}
+
+/** Replies and the full update (blocker text, numbers): only the update's owner and founders. */
+export function canSeeUpdateThread(actor: Actor, ownerId: string): boolean {
+  return isFounderLevel(actor.role) || actor.id === ownerId;
+}
+
+/** Founders see the dashboard (every section, every person). */
+export function canSeeDashboard(actor: Actor): boolean {
+  return isFounderLevel(actor.role);
 }

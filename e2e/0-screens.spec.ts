@@ -29,6 +29,8 @@ for (const width of WIDTHS) {
 
     test('people screens', async ({ page }) => {
       await signIn(page, 'aarav@contracttocode.in');
+      await expect(page).toHaveURL(/\/dashboard$/);
+      await page.goto('/people');
       await expect(page.getByRole('heading', { name: 'People & Roles' })).toBeVisible();
       await expectAccessible(page, `people @${width}`);
       await shoot(page, 'people', width);
@@ -40,6 +42,8 @@ for (const width of WIDTHS) {
 
     test('account (BDE)', async ({ page }) => {
       await signIn(page, 'vikram@contracttocode.in');
+      await expect(page).toHaveURL(/\/my-day$/);
+      await page.goto('/account');
       await expect(page.getByRole('heading', { name: 'Your account' })).toBeVisible();
       await expectAccessible(page, `account @${width}`);
       await shoot(page, 'account-bde', width);

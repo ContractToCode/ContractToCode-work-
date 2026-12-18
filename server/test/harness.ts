@@ -68,6 +68,9 @@ export class Agent {
       ),
     );
   }
+  async put(path: string, body: unknown = {}) {
+    return this.capture(await this.wrap(request(this.h.baseUrl).put(path).send(body as object)));
+  }
   async login(email: string, password = SEED_PASSWORD) {
     const res = await this.post('/api/auth/login', { email, password });
     if (res.status !== 200)

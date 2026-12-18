@@ -10,6 +10,9 @@ import { loadSession, sameOrigin } from './auth/middleware.ts';
 import { cookieConfig } from './auth/sessions.ts';
 import { authRoutes } from './modules/auth/routes.ts';
 import { peopleRoutes } from './modules/people/routes.ts';
+import { updatesRoutes } from './modules/updates/routes.ts';
+import { notificationRoutes } from './modules/notifications/routes.ts';
+import { dashboardRoutes, sectionRoutes } from './modules/dashboard/routes.ts';
 import type { Realtime } from './realtime/io.ts';
 
 export interface AppOptions {
@@ -71,6 +74,10 @@ export function createApp({ env, realtime }: AppOptions): Express {
     authRoutes({ cookie, realtime, setupToken: env.SETUP_TOKEN, rateLimit: env.NODE_ENV !== 'test' }),
   );
   api.use('/people', peopleRoutes(realtime));
+  api.use('/updates', updatesRoutes(realtime));
+  api.use('/notifications', notificationRoutes());
+  api.use('/dashboard', dashboardRoutes(realtime));
+  api.use('/sections', sectionRoutes(realtime));
   api.get('/health', (_req, res) => void res.json({ ok: true }));
   api.use(apiNotFound);
   api.use(errorHandler);

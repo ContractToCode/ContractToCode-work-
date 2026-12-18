@@ -33,7 +33,7 @@ export default defineConfig({
       timeout: 120_000,
     },
     {
-      command: 'npx vite --port 5174 --strictPort',
+      command: 'npx vite --port 5174 --strictPort --bypass-lock',
       cwd: 'client',
       url: 'http://localhost:5174',
       reuseExistingServer: false,

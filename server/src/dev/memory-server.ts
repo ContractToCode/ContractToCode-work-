@@ -8,7 +8,8 @@ import { parseArgs } from 'node:util';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { start } from '../index.ts';
 import { loadEnv } from '../config/env.ts';
-import { seed } from './seed.ts';
+import { existsSync } from 'node:fs';
+import { seed, seedOwner } from './seed.ts';
 
 export const DEV_SETUP_TOKEN = 'dev-setup-code-not-for-production';
 
@@ -33,5 +34,15 @@ await start(env);
 if (!values.empty) {
   await seed();
   console.log('Seeded sample people (password in server/src/dev/seed.ts).');
+  // Local owner account from the git-ignored .env.dev.local (repo root). Never in e2e runs.
+  const ownerFile = new URL('../../../.env.dev.local', import.meta.url);
+  if (!values.e2e && existsSync(ownerFile)) {
+    process.loadEnvFile(ownerFile);
+    const { HUB_OWNER_NAME: name, HUB_OWNER_EMAIL: email, HUB_OWNER_PASSWORD: password } = process.env;
+    if (name && email && password) {
+      await seedOwner({ name, email, password });
+      console.log('Added your Founder account from .env.dev.local.');
+    }
+  }
 }
 process.once('exit', () => void mongo.stop());
