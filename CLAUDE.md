@@ -13,7 +13,7 @@ Full plan: `PLAN.md`. Screen specs: `design/SCREENS.md`.
 - [x] Stage D: leads & clients, tasks, calendar (approved 18 Dec 2026)
 - [x] Stage E: chat — channels, DMs, unread, history paging, Discuss in chat (approved 18 Dec 2026)
 - [x] Stage F: calls (approved 18 Dec 2026). Not yet tried on real LiveKit Cloud (owner creates the account: deploy/README.md “Video calls”)
-- [ ] Stage G: final audit and polish — done and tested 18 Dec 2026; WAITING for owner approval. After it only Stage C (going live) is left.
+- [x] Stage G: final audit and polish (approved 18 Dec 2026). Only Stage C (going live) is left.
 
 Stop after each stage for owner approval. Never write app code before the plan is approved.
 
