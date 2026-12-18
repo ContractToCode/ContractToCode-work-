@@ -17,14 +17,25 @@ import { leadsRoutes } from './modules/leads/routes.ts';
 import { tasksRoutes } from './modules/tasks/routes.ts';
 import { calendarRoutes } from './modules/calendar/routes.ts';
 import { chatRoutes } from './modules/chat/routes.ts';
+import { callRoutes, livekitWebhook } from './modules/calls/routes.ts';
+import { createCalls, type Calls } from './calls/service.ts';
 import type { Realtime } from './realtime/io.ts';
 
 export interface AppOptions {
   env: Env;
   realtime: Realtime;
+  /** Left out: no calls. */
+  calls?: Calls;
 }
 
-export function createApp({ env, realtime }: AppOptions): Express {
+/** Where the browser may open a call connection. LiveKit Cloud also uses regional addresses of the same domain. */
+function callOrigins(url: string | null): string[] {
+  if (!url) return [];
+  const cloud = new URL(url).hostname.endsWith('.livekit.cloud') ? ['wss://*.livekit.cloud', 'https://*.livekit.cloud'] : [];
+  return [url, url.replace(/^ws/, 'http'), ...cloud];
+}
+
+export function createApp({ env, realtime, calls = createCalls(null, realtime, { poll: false }) }: AppOptions): Express {
   const app = express();
   const production = env.NODE_ENV === 'production';
   const cookie = cookieConfig(production);
@@ -42,7 +53,7 @@ export function createApp({ env, realtime }: AppOptions): Express {
           'style-src': ["'self'"],
           'img-src': ["'self'", 'data:', 'blob:'],
           'font-src': ["'self'"],
-          'connect-src': ["'self'", env.APP_ORIGIN.replace(/^http/, 'ws')],
+          'connect-src': ["'self'", env.APP_ORIGIN.replace(/^http/, 'ws'), ...callOrigins(calls.url)],
           'frame-ancestors': ["'none'"],
           'form-action': ["'self'"],
           'object-src': ["'none'"],
@@ -53,6 +64,12 @@ export function createApp({ env, realtime }: AppOptions): Express {
       crossOriginEmbedderPolicy: false,
     }),
   );
+
+  // Only our own pages may ask for the camera, microphone or screen.
+  app.use((_req, res, next) => {
+    res.set('Permissions-Policy', 'camera=(self), microphone=(self), display-capture=(self), geolocation=(), payment=(), usb=()');
+    next();
+  });
 
   const api = express.Router();
   api.use(express.json({ limit: '100kb' }));
@@ -90,9 +107,11 @@ export function createApp({ env, realtime }: AppOptions): Express {
   api.use('/tasks', tasksRoutes(realtime));
   api.use('/events', calendarRoutes(realtime));
   api.use('/chat', chatRoutes(realtime));
+  api.use('/calls', callRoutes(calls));
   api.get('/health', (_req, res) => void res.json({ ok: true }));
   api.use(apiNotFound);
   api.use(errorHandler);
+  app.post('/api/livekit/webhook', perMinute(3000), ...livekitWebhook(calls));
   app.use('/api', api);
 
   // Built React app (production and e2e). In development Vite serves the client.

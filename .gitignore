@@ -9,3 +9,4 @@ e2e-screens/
 *.log
 stitch_contracttocode_team_hub_prototype.zip
 .claude/settings.local.json
+.tools/

@@ -44,6 +44,7 @@ export function useRealtime(userId: string | null): void {
       s.on('lead:changed', () => refresh('leads'));
       s.on('task:changed', () => refresh('tasks', 'leads', 'events'));
       s.on('event:changed', () => refresh('events'));
+      s.on('call:changed', () => refresh('calls'));
       // Chat: the event names the channel only; messages come through the permission-checked API.
       // Bursts are grouped, so a busy channel costs a few requests rather than several per message.
       const due = new Map<string, readonly unknown[]>();
@@ -63,7 +64,7 @@ export function useRealtime(userId: string | null): void {
       let connectedBefore = false;
       s.on('connect', () => {
         attempts = 0;
-        if (connectedBefore) refresh('dashboard', 'grid', 'section', 'notifications', 'my-update', 'leads', 'tasks', 'events', 'chat');
+        if (connectedBefore) refresh('dashboard', 'grid', 'section', 'notifications', 'my-update', 'leads', 'tasks', 'events', 'chat', 'calls');
         connectedBefore = true;
       });
       // Role changed: refresh everything we know (the reconnect puts us in the right rooms).

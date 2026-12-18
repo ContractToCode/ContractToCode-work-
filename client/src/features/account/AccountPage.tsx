@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { SECTIONS } from '@hub/shared/roles.ts';
+import { SECTIONS, canSeeDashboard } from '@hub/shared/roles.ts';
 import type { Me } from '@hub/shared/types.ts';
 import { PASSWORD_MIN } from '@hub/shared/constants.ts';
 import { AppFrame, HeroChip, roleLabel } from '../../app/AppFrame.tsx';
@@ -10,6 +10,7 @@ import { Button } from '../../components/Button.tsx';
 import { Banner } from '../../components/Feedback.tsx';
 import { ApiError, api } from '../../lib/api.ts';
 import { useSetMe, useSignOut } from '../../lib/auth.ts';
+import { CallMinutes } from '../calls/Usage.tsx';
 
 const EMPTY = { currentPassword: '', password: '', confirm: '' };
 
@@ -69,6 +70,7 @@ export function AccountPage({ me }: { me: Me }) {
           >
             Sign out
           </Button>
+          {canSeeDashboard(me) ? <CallMinutes /> : null}
         </section>
 
         <section

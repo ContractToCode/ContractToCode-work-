@@ -31,6 +31,10 @@ const env = loadEnv({
   MONGODB_URI: mongo.getUri('teamhub'),
   APP_ORIGIN: values.origin,
   SETUP_TOKEN: DEV_SETUP_TOKEN,
+  // Set by scripts/dev.mjs and playwright.config.ts when the local LiveKit test server is installed.
+  LIVEKIT_URL: process.env.LIVEKIT_URL,
+  LIVEKIT_API_KEY: process.env.LIVEKIT_API_KEY,
+  LIVEKIT_API_SECRET: process.env.LIVEKIT_API_SECRET,
 });
 await start(env);
 if (!values.empty) {

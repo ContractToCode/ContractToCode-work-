@@ -207,3 +207,8 @@ export function canSeeChannel(
   if (c.kind === 'section') return c.section !== null && canSeeSection(actor, c.section);
   return c.memberIds.includes(actor.id);
 }
+
+// ---- Calls (Stage F) ----
+
+/** A channel's call is for exactly the people who can read the channel (a DM call: only its two people). */
+export const canJoinCall = canSeeChannel;

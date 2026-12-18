@@ -3,6 +3,8 @@ import mongoose from 'mongoose';
 import { loadEnv } from './config/env.ts';
 import { connectDb } from './db/models.ts';
 import { createApp } from './app.ts';
+import { createCalls } from './calls/service.ts';
+import { livekitBackend } from './calls/livekit.ts';
 import { createRealtime } from './realtime/io.ts';
 import { cookieConfig } from './auth/sessions.ts';
 
@@ -10,12 +12,14 @@ export async function start(env = loadEnv()): Promise<http.Server> {
   await connectDb(env.MONGODB_URI);
   const server = http.createServer();
   const realtime = createRealtime(server, env.APP_ORIGIN, cookieConfig(env.NODE_ENV === 'production'));
-  const app = createApp({ env, realtime });
+  const calls = createCalls(livekitBackend(env), realtime, { poll: true });
+  const app = createApp({ env, realtime, calls });
   server.on('request', app);
   await new Promise<void>((resolve) => server.listen(env.PORT, env.HOST, resolve));
   console.log(`Team Hub listening on ${env.HOST}:${env.PORT} (${env.NODE_ENV})`);
 
   const shutdown = async () => {
+    calls.stop();
     server.close(); // stop taking new connections; systemd restarts us
     await realtime.close();
     await mongoose.disconnect();

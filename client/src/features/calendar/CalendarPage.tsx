@@ -7,10 +7,15 @@ import { CALENDAR_LABEL } from '@hub/shared/work.ts';
 import { AppFrame } from '../../app/AppFrame.tsx';
 import { Button, IconButton } from '../../components/Button.tsx';
 import { ErrorState } from '../../components/Feedback.tsx';
+import { Icon } from '../../components/Icon.tsx';
 import { Modal } from '../../components/Modal.tsx';
 import { Segmented } from '../../components/Segmented.tsx';
 import { formatDay } from '../../lib/format.ts';
 import { useEvents } from './api.ts';
+import { useChannels } from '../chat/api.ts';
+import { useActiveCalls } from '../calls/api.ts';
+import { callPlace, callTitle } from '../calls/parts.tsx';
+import { Avatar } from '../../components/Identity.tsx';
 import { EventDialog } from './EventDialog.tsx';
 import {
   addMonths,
@@ -129,6 +134,7 @@ export function CalendarPage({ me }: { me: Me }) {
               ))}
             </ul>
           </fieldset>
+          <InCallsNow />
         </aside>
 
         <div className="min-w-0 flex-1">
@@ -222,6 +228,69 @@ export function CalendarPage({ me }: { me: Me }) {
       />
       <EventDialog me={me} state={editing} writable={writable} onClose={() => setEditing(null)} />
     </AppFrame>
+  );
+}
+
+/** Screen 9: who is in a call now (only calls you can join). */
+function InCallsNow() {
+  const { data } = useActiveCalls();
+  if (!data?.enabled) return null;
+  return (
+    <section aria-labelledby="in-calls" className="border-t border-outline-variant pt-gutter-lg">
+      <h2 id="in-calls" className="mb-3 text-label-md text-on-surface-variant">
+        In calls right now
+      </h2>
+      {data.calls.length ? (
+        <ul className="flex flex-col gap-1">
+          {data.calls.map((c) => {
+            const first = c.people[0]!;
+            const names = c.people.slice(0, 3).map((p) => p.name.split(' ')[0]);
+            const rest = c.people.length - names.length;
+            return (
+              <li key={c.channelId}>
+                <Link
+                  to={`/call/${c.channelId}`}
+                  className="-mx-2 flex min-h-12 items-center gap-3 rounded-sm px-2 py-1 hover:bg-surface-mid"
+                >
+                  <Avatar name={first.name} section={first.section} size={36} />
+                  <span className="min-w-0">
+                    <span className="block truncate text-label-lg">
+                      {names.join(', ')}
+                      {rest ? ` +${rest}` : ''}
+                    </span>
+                    <span className="block truncate text-label-md text-on-surface-variant">
+                      <span className="sr-only">Call </span>
+                      {callTitle(c)}
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="text-body-md text-on-surface-variant">No one right now.</p>
+      )}
+    </section>
+  );
+}
+
+/** The call for an event: the channel with the same people as its calendar. */
+function EventCall({ event }: { event: CalendarEvent }) {
+  const channels = useChannels().data?.channels;
+  const enabled = useActiveCalls().data?.enabled;
+  const c = channels?.find((x) =>
+    event.calendar === 'company' ? x.kind === 'company' : x.kind === 'section' && x.section === event.calendar,
+  );
+  if (!enabled || !c || event.allDay) return null;
+  return (
+    <Link
+      to={`/call/${c.id}`}
+      className="inline-flex min-h-11 items-center gap-2 rounded-base bg-online px-4 text-label-lg text-on-online hover:bg-[#166534]"
+    >
+      <Icon name="videocam" size={18} />
+      Join call<span className="sr-only"> {callPlace(c)}</span>
+    </Link>
   );
 }
 
@@ -680,11 +749,14 @@ function EventInspector({
             </p>
           ) : null}
           {event.note ? <p className="text-body-md whitespace-pre-wrap text-on-surface-variant">{event.note}</p> : null}
-          {event.canEdit ? (
-            <Button variant="secondary" icon="edit" className="mt-2 self-start" onClick={() => onEdit(event)}>
-              Edit event
-            </Button>
-          ) : null}
+          <div className="mt-2 flex flex-wrap gap-3">
+            <EventCall event={event} />
+            {event.canEdit ? (
+              <Button variant="secondary" icon="edit" onClick={() => onEdit(event)}>
+                Edit event
+              </Button>
+            ) : null}
+          </div>
         </div>
       ) : null}
     </Modal>

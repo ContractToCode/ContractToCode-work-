@@ -9,25 +9,13 @@ import { Channel, ChannelRead, Message, User, type ChannelDoc, type MessageDoc, 
 import { requireAuth } from '../../auth/middleware.ts';
 import type { Realtime } from '../../realtime/io.ts';
 import { personRef, roleOf } from '../updates/shared.ts';
+import { chanActor, channelRooms } from './channels.ts';
 
 const t = mongoose.trusted;
 const MESSAGES_PER_MINUTE = 30;
 const DMS_PER_MINUTE = 20;
 const UNREAD_CAP = 100; // the app shows "99+" from 100
 const isDuplicateKey = (err: unknown) => (err as { code?: number } | null)?.code === 11000;
-
-const chanActor = (c: ChannelDoc) => ({
-  kind: c.kind as 'company' | 'section' | 'dm',
-  section: (c.section ?? null) as SectionId | null,
-  memberIds: c.memberIds.map(String),
-});
-
-/** Sockets that may hear about a channel: the same people who may read it. Payloads carry ids only. */
-export function channelRooms(c: ChannelDoc): string[] {
-  if (c.kind === 'company') return ['everyone'];
-  if (c.kind === 'section') return c.section === 'founders' ? ['founders'] : ['founders', `section:${c.section}`];
-  return c.memberIds.map((id) => `user:${String(id)}`);
-}
 
 /** Moves a read marker forward, never back — safe with several tabs reporting at once. True if it moved. */
 async function advanceRead(userId: Types.ObjectId, channelId: Types.ObjectId, lastReadId: Types.ObjectId): Promise<boolean> {

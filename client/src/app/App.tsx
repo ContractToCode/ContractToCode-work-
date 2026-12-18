@@ -2,7 +2,13 @@ import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { createBrowserRouter, Navigate, Outlet, RouterProvider, Link, useParams } from 'react-router';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { LazyMotion, MotionConfig, domAnimation } from 'motion/react';
-import { ACTIVE_SECTION_IDS, canManagePeople, canSeeDashboard, canSeeSection, type SectionId } from '@hub/shared/roles.ts';
+import {
+  ACTIVE_SECTION_IDS,
+  canManagePeople,
+  canSeeDashboard,
+  canSeeSection,
+  type SectionId,
+} from '@hub/shared/roles.ts';
 import type { Me } from '@hub/shared/types.ts';
 import { ApiError, setSignedOutHandler } from '../lib/api.ts';
 import { clearSignedIn, useMe } from '../lib/auth.ts';
@@ -10,6 +16,7 @@ import { useRealtime } from '../lib/realtime.ts';
 import { OfflineBar, ErrorState, RowSkeleton } from '../components/Feedback.tsx';
 import { LoginPage } from '../features/auth/LoginPage.tsx';
 import { SetPasswordPage } from '../features/auth/SetPasswordPage.tsx';
+import { dismissNotice, leaveCall, useCall } from '../features/calls/store.ts';
 import { homeFor } from './nav.ts';
 
 const PeoplePage = lazy(() =>
@@ -27,13 +34,19 @@ const MyDayPage = lazy(() =>
 const DashboardPage = lazy(() =>
   import('../features/dashboard/DashboardPage.tsx').then((m) => ({ default: m.DashboardPage })),
 );
-const LeadsPage = lazy(() => import('../features/leads/LeadsPage.tsx').then((m) => ({ default: m.LeadsPage })));
+const LeadsPage = lazy(() =>
+  import('../features/leads/LeadsPage.tsx').then((m) => ({ default: m.LeadsPage })),
+);
 const LeadPage = lazy(() => import('../features/leads/LeadPage.tsx').then((m) => ({ default: m.LeadPage })));
-const TasksPage = lazy(() => import('../features/tasks/TasksPage.tsx').then((m) => ({ default: m.TasksPage })));
+const TasksPage = lazy(() =>
+  import('../features/tasks/TasksPage.tsx').then((m) => ({ default: m.TasksPage })),
+);
 const CalendarPage = lazy(() =>
   import('../features/calendar/CalendarPage.tsx').then((m) => ({ default: m.CalendarPage })),
 );
 const ChatPage = lazy(() => import('../features/chat/ChatPage.tsx').then((m) => ({ default: m.ChatPage })));
+const CallPage = lazy(() => import('../features/calls/CallPage.tsx').then((m) => ({ default: m.CallPage })));
+const CallDock = lazy(() => import('../features/calls/CallDock.tsx').then((m) => ({ default: m.CallDock })));
 const SectionPage = lazy(() =>
   import('../features/sections/SectionPage.tsx').then((m) => ({ default: m.SectionPage })),
 );
@@ -95,12 +108,25 @@ function Root() {
   useEffect(() => {
     setSignedOutHandler(() => clearSignedIn(qc));
   }, [qc]);
+  // Signed out (here, or by a founder): this browser's call ends too.
+  const signedOut = !me.isPending && !me.isError && !me.data;
+  useEffect(() => {
+    if (!signedOut) return;
+    leaveCall();
+    dismissNotice(); // the next person on this browser shouldn't see it
+  }, [signedOut]);
+  const inCall = useCall((s) => s.status !== 'idle');
   return (
     <>
       <OfflineBar />
       <Suspense fallback={<FullPageLoading />}>
         <Outlet />
       </Suspense>
+      {inCall ? (
+        <Suspense fallback={null}>
+          <CallDock />
+        </Suspense>
+      ) : null}
     </>
   );
 }
@@ -164,7 +190,11 @@ const router = createBrowserRouter([
       },
       {
         path: '/sections',
-        element: <Session>{(me) => <Navigate to={`/sections/${me.section === 'founders' ? 'bde' : me.section}`} replace />}</Session>,
+        element: (
+          <Session>
+            {(me) => <Navigate to={`/sections/${me.section === 'founders' ? 'bde' : me.section}`} replace />}
+          </Session>
+        ),
       },
       { path: '/sections/:section', element: <Session>{(me) => <SectionRoute me={me} />}</Session> },
       { path: '/leads', element: <Session>{(me) => <LeadsPage me={me} />}</Session> },
@@ -173,6 +203,7 @@ const router = createBrowserRouter([
       { path: '/calendar', element: <Session>{(me) => <CalendarPage me={me} />}</Session> },
       { path: '/chat', element: <Session>{(me) => <ChatPage me={me} />}</Session> },
       { path: '/chat/:id', element: <Session>{(me) => <ChatPage me={me} />}</Session> },
+      { path: '/call/:id', element: <Session>{(me) => <CallPage me={me} />}</Session> },
       ...(DesignPreview ? [{ path: '/design-preview/*', element: <DesignPreview /> }] : []),
       { path: '*', element: <NotFound /> },
     ],

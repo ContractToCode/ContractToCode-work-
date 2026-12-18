@@ -7,6 +7,8 @@ import { io as ioClient, type Socket } from 'socket.io-client';
 import { createApp } from '../src/app.ts';
 import { connectDb, User } from '../src/db/models.ts';
 import { createRealtime, type Realtime } from '../src/realtime/io.ts';
+import { createCalls, type Calls } from '../src/calls/service.ts';
+import type { CallBackend, InRoom } from '../src/calls/livekit.ts';
 import { cookieConfig } from '../src/auth/sessions.ts';
 import { loadEnv } from '../src/config/env.ts';
 import { SEED_PASSWORD, SEED_TEMP_PASSWORD, seed } from '../src/dev/seed.ts';
@@ -18,10 +20,67 @@ export interface Harness {
   baseUrl: string;
   origin: string;
   realtime: Realtime;
+  calls: Calls;
+  livekit: FakeLiveKit;
   agent(): Agent;
   socket(cookie: string, origin?: string): Promise<Socket>;
   reset(withSeed?: boolean): Promise<void>;
   stop(): Promise<void>;
+}
+
+/** Stands in for the call server: rooms are just lists, so tests decide who is connected. */
+export class FakeLiveKit implements CallBackend {
+  url = 'ws://calls.test';
+  rooms = new Map<string, InRoom[]>();
+  removed: string[] = [];
+  down = false;
+  private n = 0;
+  private check() {
+    if (this.down) throw new Error('unreachable');
+  }
+  async openRoom(room: string) {
+    this.check();
+    if (!this.rooms.has(room)) this.rooms.set(room, []);
+  }
+  async token(room: string, person: { id: string; grant: string }) {
+    return `${room}|${person.id}|${person.grant}`;
+  }
+  async people(room: string) {
+    this.check();
+    return [...(this.rooms.get(room) ?? [])];
+  }
+  async remove(room: string, identity: string) {
+    this.check();
+    this.removed.push(`${room}|${identity}`);
+    this.rooms.set(
+      room,
+      (this.rooms.get(room) ?? []).filter((p) => p.identity !== identity),
+    );
+  }
+  async readWebhook(body: string, auth: string | undefined) {
+    if (auth !== 'signed') throw new Error('bad signature');
+    return JSON.parse(body) as { event: string; room: string; sid: string };
+  }
+  /** What a browser does with its token. Returns the connection id. */
+  connect(token: string, joinedAt = new Date()): string {
+    const [room, identity, grant] = token.split('|') as [string, string, string];
+    const sid = `PA_${++this.n}`;
+    const others = (this.rooms.get(room) ?? []).filter((p) => p.identity !== identity);
+    this.rooms.set(room, [...others, { sid, identity, grant, joinedAt }]);
+    return sid;
+  }
+  hangUp(sid: string) {
+    for (const [room, people] of this.rooms)
+      this.rooms.set(
+        room,
+        people.filter((p) => p.sid !== sid),
+      );
+  }
+  clear() {
+    this.rooms.clear();
+    this.removed = [];
+    this.down = false;
+  }
 }
 
 /** A signed-in browser: keeps its cookie and CSRF token. */
@@ -69,7 +128,13 @@ export class Agent {
     );
   }
   async put(path: string, body: unknown = {}) {
-    return this.capture(await this.wrap(request(this.h.baseUrl).put(path).send(body as object)));
+    return this.capture(
+      await this.wrap(
+        request(this.h.baseUrl)
+          .put(path)
+          .send(body as object),
+      ),
+    );
   }
   async login(email: string, password = SEED_PASSWORD) {
     const res = await this.post('/api/auth/login', { email, password });
@@ -94,13 +159,17 @@ export async function startHarness(): Promise<Harness> {
     CLIENT_DIST: '/nonexistent',
   });
   const realtime = createRealtime(server, origin, cookieConfig(false));
-  server.on('request', createApp({ env, realtime }));
+  const livekit = new FakeLiveKit();
+  const calls = createCalls(livekit, realtime, { poll: false });
+  server.on('request', createApp({ env, realtime, calls }));
   const sockets: Socket[] = [];
 
   const h: Harness = {
     baseUrl: origin,
     origin,
     realtime,
+    calls,
+    livekit,
     agent: () => new Agent({ baseUrl: origin, origin }),
     socket(cookie, socketOrigin = origin) {
       return new Promise((resolve, reject) => {
@@ -117,6 +186,7 @@ export async function startHarness(): Promise<Harness> {
       });
     },
     async reset(withSeed = true) {
+      livekit.clear();
       await mongoose.connection.db!.dropDatabase();
       await connectDb(mongo.getUri('test'));
       if (withSeed) await seed();

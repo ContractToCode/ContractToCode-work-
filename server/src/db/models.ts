@@ -137,7 +137,12 @@ const leadSchema = new Schema(
     },
     history: {
       // `amounts` is kept apart from the text so it can be left out for people who may not see deal amounts.
-      type: [new Schema({ at: Date, byId: Schema.Types.ObjectId, text: String, amounts: { type: String, default: '' } }, { _id: false })],
+      type: [
+        new Schema(
+          { at: Date, byId: Schema.Types.ObjectId, text: String, amounts: { type: String, default: '' } },
+          { _id: false },
+        ),
+      ],
       default: [],
     },
   },
@@ -227,6 +232,47 @@ const channelReadSchema = new Schema({
 });
 channelReadSchema.index({ userId: 1, channelId: 1 }, { unique: true });
 
+// ---- Calls (Stage F) ----
+const callSchema = new Schema({
+  channelId: { type: Schema.Types.ObjectId, required: true },
+  startedAt: { type: Date, required: true },
+  endedAt: { type: Date, default: null },
+  open: { type: Boolean, required: true },
+});
+// One live call per channel.
+callSchema.index({ channelId: 1 }, { unique: true, partialFilterExpression: { open: true } });
+callSchema.index({ open: 1 });
+
+/** One person's time in a call (LiveKit's participant id), also used to add up minutes. */
+const callVisitSchema = new Schema({
+  sid: { type: String, required: true },
+  callId: { type: Schema.Types.ObjectId, required: true },
+  channelId: { type: Schema.Types.ObjectId, required: true },
+  userId: { type: Schema.Types.ObjectId, required: true },
+  joinedAt: { type: Date, required: true },
+  leftAt: { type: Date, default: null },
+});
+callVisitSchema.index({ sid: 1 }, { unique: true });
+callVisitSchema.index({ channelId: 1, leftAt: 1 });
+callVisitSchema.index({ callId: 1, leftAt: 1 });
+callVisitSchema.index({ joinedAt: 1 }, { expireAfterSeconds: 400 * 24 * 3600 }); // a bit over a year
+
+/** One pass handed out for a channel's call, and the sign-in it was given to: when that ends, so does the place in the call. */
+const callGrantSchema = new Schema({
+  userId: { type: Schema.Types.ObjectId, required: true },
+  channelId: { type: Schema.Types.ObjectId, required: true },
+  sessionId: { type: Schema.Types.ObjectId, required: true },
+  sessionVersion: { type: Number, required: true },
+  createdAt: { type: Date, required: true, default: Date.now },
+});
+callGrantSchema.index({ userId: 1 });
+callGrantSchema.index({ sessionId: 1 });
+callGrantSchema.index({ createdAt: 1 }, { expireAfterSeconds: 31 * 24 * 3600 }); // longer than any sign-in lasts
+
+export const Call = mongoose.model('Call', callSchema);
+export const CallVisit = mongoose.model('CallVisit', callVisitSchema);
+export const CallGrant = mongoose.model('CallGrant', callGrantSchema);
+
 export const Channel = mongoose.model('Channel', channelSchema);
 export const Message = mongoose.model('Message', messageSchema);
 export const ChannelRead = mongoose.model('ChannelRead', channelReadSchema);
@@ -278,7 +324,23 @@ export async function ensureChannels(): Promise<void> {
 export async function connectDb(uri: string): Promise<void> {
   await mongoose.connect(uri, { autoIndex: true, serverSelectionTimeoutMS: 10_000 });
   await Promise.all(
-    [User, Session, AuditLog, DailyUpdate, UpdateReply, Notification, Lead, Task, CalendarEventModel, Channel, Message, ChannelRead].map((model) => model.syncIndexes()),
+    [
+      User,
+      Session,
+      AuditLog,
+      DailyUpdate,
+      UpdateReply,
+      Notification,
+      Lead,
+      Task,
+      CalendarEventModel,
+      Channel,
+      Message,
+      ChannelRead,
+      Call,
+      CallVisit,
+      CallGrant,
+    ].map((model) => model.syncIndexes()),
   );
   await ensureChannels();
 }

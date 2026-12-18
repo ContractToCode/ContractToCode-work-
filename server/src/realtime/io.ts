@@ -3,6 +3,8 @@ import { Server } from 'socket.io';
 import { isFounderLevel, isRoleId, sectionOf } from '@hub/shared/roles.ts';
 import { resolveSession, type CookieConfig } from '../auth/sessions.ts';
 
+export type AccessChange = { userId: string; sessionId?: undefined } | { sessionId: string; userId?: undefined };
+
 export interface Realtime {
   /**
    * Account deactivated / password reset: tell the browser and drop every socket now.
@@ -20,6 +22,8 @@ export interface Realtime {
    * browsers refetch through the permission-checked API.
    */
   notify(rooms: string[], event: ServerEvent, payload: Record<string, string>): void;
+  /** Called whenever someone's access may have ended (the three calls above): calls use it to disconnect people. */
+  onAccessChange(listener: (who: AccessChange) => Promise<void>): void;
   close(): Promise<void>;
   /** The underlying server, for emitting to rooms from feature modules (and tests). */
   readonly io: Server | null;
@@ -43,7 +47,8 @@ export type ServerEvent =
   | 'task:changed'
   | 'event:changed'
   | 'message:new'
-  | 'channel:read';
+  | 'channel:read'
+  | 'call:changed';
 
 const MAX_TIMER_MS = 2 ** 31 - 1; // setTimeout limit (~24.8 days)
 
@@ -102,7 +107,12 @@ export function createRealtime(httpServer: HttpServer, appOrigin: string, cookie
     socket.on('disconnect', () => clearTimeout(timer));
   });
 
+  const listeners: ((who: AccessChange) => Promise<void>)[] = [];
+  const accessChanged = (who: AccessChange) =>
+    listeners.forEach((fn) => void fn(who).catch((err: unknown) => console.error('Access change failed:', (err as Error).message)));
+
   return {
+    onAccessChange: (listener) => void listeners.push(listener),
     revokeUser(userId, exceptSessionId) {
       if (exceptSessionId) {
         io.to(`user:${userId}`).except(`session:${exceptSessionId}`).emit('session:revoked');
@@ -110,13 +120,16 @@ export function createRealtime(httpServer: HttpServer, appOrigin: string, cookie
         io.to(`user:${userId}`).emit('session:revoked');
       }
       io.in(`user:${userId}`).disconnectSockets(true);
+      accessChanged({ userId });
     },
     refreshUser(userId) {
       io.to(`user:${userId}`).emit('session:changed');
       io.in(`user:${userId}`).disconnectSockets(true);
+      accessChanged({ userId });
     },
     endSession(sessionId) {
       io.in(`session:${sessionId}`).disconnectSockets(true);
+      accessChanged({ sessionId });
     },
     isOnline: (userId) => (online.get(userId) ?? 0) > 0,
     notify(rooms, event, payload) {
@@ -134,6 +147,7 @@ export const noopRealtime: Realtime = {
   endSession() {},
   isOnline: () => false,
   notify() {},
+  onAccessChange() {},
   close: async () => {},
   io: null,
 };

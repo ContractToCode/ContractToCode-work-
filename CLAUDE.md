@@ -10,9 +10,9 @@ Full plan: `PLAN.md`. Screen specs: `design/SCREENS.md`.
 - [x] Stage A: tokens, components, setup/login, people & roles, design-preview screenshots of new screens (approved 17 Dec 2026)
 - [x] Stage B: my day, founder dashboard, section page, More, replies + notifications (approved 18 Dec 2026)
 - [ ] Stage C: first deployment — scripts, guide and production rehearsal done; going live PAUSED by owner (18 Dec 2026). Resume: owner does deploy/README.md steps 1–4.
-- [x] Stage D: leads & clients, tasks, calendar (built 18 Dec 2026, awaiting owner approval; deploy paused, owner asked to keep building)
-- [x] Stage E: chat — channels, DMs, unread, history paging, Discuss in chat (built 18 Dec 2026, awaiting owner approval)
-- [ ] Stage F: calls
+- [x] Stage D: leads & clients, tasks, calendar (approved 18 Dec 2026)
+- [x] Stage E: chat — channels, DMs, unread, history paging, Discuss in chat (approved 18 Dec 2026)
+- [ ] Stage F: calls — built, tested and reviewed 18 Dec 2026; WAITING for owner approval before Stage G. Not yet tried on real LiveKit Cloud (owner creates the account: deploy/README.md “Video calls”)
 - [ ] Stage G: final audit and polish
 
 Stop after each stage for owner approval. Never write app code before the plan is approved.
@@ -28,7 +28,8 @@ One repo: `/client`, `/server`, `/shared`. Express serves the built client. Ask 
 - `npm run dev` — API on :3000 (in-memory MongoDB, sample people from `server/src/dev/seed.ts` + sample leads/tasks/events from `seed-work.ts` and chat from `seed-chat.ts`; unit tests use people/updates only) + Vite on http://localhost:5173. Design preview: `/design-preview` (dev only).
   The owner's own local Founder login comes from git-ignored `.env.dev.local` (HUB_OWNER_NAME/EMAIL/PASSWORD); never put it in code or commit it.
 - `npm run check` — typecheck (shared, server, client) + ESLint + server tests (Vitest, real Mongo in memory).
-- `npm run e2e` — builds the client, then Playwright + axe-core on every screen; screenshots at 390/768/1440 go to `screenshots/stage-a/`, `stage-b/`, `stage-d/` and `stage-e/`.
+- `npm run e2e` — builds the client, then Playwright + axe-core on every screen; screenshots at 390/768/1440 go to `screenshots/stage-a/`, `stage-b/`, `stage-d/`, `stage-e/` and `stage-f/`. Call specs use a real LiveKit server and fake cameras; they are skipped if `.tools/livekit` is missing.
+- Local calls: `.tools/livekit/livekit-server.exe` (1.14.1, git-ignored, owner approved the download) is started by `npm run dev` and Playwright through `scripts/livekit.mjs`, on 127.0.0.1 only with a random key per run. Without it, or without LIVEKIT_* env, the app runs with calls off and shows no call buttons.
 - `npm run build` / `npm start` — production client build; Express serves it (needs `.env`: MONGODB_URI, APP_ORIGIN, SETUP_TOKEN).
 - `npm run icons -w client` — regenerate the Material Symbols subset after adding an icon name to `client/scripts/gen-icons.mjs`.
 - Node 26 runs server `.ts` directly (type stripping): import with `.ts` extensions, no enums or parameter properties. Mongo filters with `$` operators built by our code must be wrapped in `mongoose.trusted()` (sanitizeFilter is on).
@@ -54,6 +55,7 @@ One repo: `/client`, `/server`, `/shared`. Express serves the built client. Ask 
 - Leads: founders + BDEs share one list and manage it; developers see only clients they're assigned to, read-only, never amounts. Tasks: own section or assigned to you; assign only within your section (founders anywhere); delete = founders or creator. Calendar: company + India holidays for all, section calendars by section, invitees see the event; write = founders any, others own section only.
 - Update replies: visible only to the update's owner and founders; owner gets a notification. "Discuss in chat" posts to the section channel only when a founder chooses it, as a link to the update — never its text (teammates don't see each other's blockers).
 - Chat: #all-hands for everyone; section channels = that section + founders; DMs = only the two people (founders can't read others' DMs). Socket events carry the channel id only. Online status: founders see everyone's, others only their own section's (null = show nothing).
+- Calls: whoever can read a channel can join its call (DM calls: only the two people). LiveKit room `channel-<id>`, identity = user id, token 2 min. `server/src/calls/service.ts` compares LiveKit's list with the DB on every webhook, every 15 s and on every access change, and removes anyone not allowed; each pass (CallGrant) belongs to one sign-in. Alone in a call for 15 minutes = taken out (saves free minutes). Call minutes: founders only (account page; dashboard warning from 80% of 5,000).
 - Enforce on the server for REST, Socket.IO rooms and LiveKit tokens, through one policy module. Never trust the client.
 - Add person: Name, Email, Role → temporary password shown once with Copy; no emails; must be changed at first login; expires after 48 h unused.
 - Deactivating a user kills their sessions, sockets and call access immediately.

@@ -254,3 +254,30 @@ export interface ChatMessage {
   /** "Discuss in chat": the update this message is about. */
   about: { label: string; link: string } | null;
 }
+
+// ---- Calls (Stage F) ----
+
+/** A call going on now in a channel you may see. */
+export interface ActiveCall {
+  channelId: string;
+  kind: 'company' | 'section' | 'dm';
+  section: SectionId | null;
+  /** "all-hands", "bde"… or, for a DM, the other person's name. */
+  name: string;
+  startedAt: string;
+  people: PersonRef[];
+}
+
+export interface CallTicket {
+  url: string;
+  token: string;
+  /** This month's free minutes are used up: explains why connecting may be refused. */
+  outOfMinutes: boolean;
+}
+
+export interface CallUsage {
+  minutes: number;
+  limit: number;
+  /** True from 80% of the limit. */
+  warn: boolean;
+}

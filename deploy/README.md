@@ -93,6 +93,21 @@ Paste the connection string when asked. Typing is hidden. It prints a **one-time
 
 ---
 
+## Video calls (when you have a LiveKit account, about 5 minutes)
+
+Until you do this the app works without calls: no call buttons are shown.
+
+1. Create a free account at <https://cloud.livekit.io>. Make one project called `team-hub` and stay on the **Build (free)** plan. No card is needed. It allows 5,000 minutes and 50 GB a month, added up over everyone; at the limit calls stop until the 1st and you are not billed.
+2. In the project: **Settings → API keys → Create key**. Keep that page open. Don't paste the secret into chat.
+3. In PowerShell, with your own path and address, then answer its three questions (project URL, API key, API secret):
+
+   ```powershell
+   ssh -t -i C:\Users\you\.ssh\teamhub.pem ubuntu@<ip> sudo teamhub-secrets --calls
+   ```
+
+4. In LiveKit: **Settings → Webhooks → Create**. URL: `https://<your hub address>/api/livekit/webhook`, signing key: the key from step 2. This tells the hub at once when someone joins or leaves.
+5. Tell Claude "calls are set up", to check a real call.
+
 ## Backups (when you have a Backblaze B2 account)
 
 Daily at 02:30 IST, encrypted. The server only has the *public* key, so even someone who broke into the

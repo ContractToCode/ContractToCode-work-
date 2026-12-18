@@ -7,6 +7,9 @@ import { Avatar } from '../../components/Identity.tsx';
 import { ErrorState, RowSkeleton } from '../../components/Feedback.tsx';
 import { formatDay, istTime } from '../../lib/format.ts';
 import { useSection } from '../updates/api.ts';
+import { useChannels } from '../chat/api.ts';
+import { useActiveCalls } from '../calls/api.ts';
+import { toCallChannel, useInCall, useOpenCall } from '../calls/parts.tsx';
 
 const title = (s: SectionId) => (s === 'bde' ? 'Business Development (BDE)' : SECTIONS[s].label);
 
@@ -15,6 +18,35 @@ const stateText: Record<SectionView['members'][number]['state'], { text: string;
   blocker: { text: 'Blocker', tone: 'text-on-blocker-tint' },
   none: { text: 'Not posted yet', tone: 'text-on-surface-variant' },
 };
+
+/** Screen 4: the section's chat and call, one tap away. */
+function SectionActions({ section }: { section: SectionId }) {
+  const channel = useChannels().data?.channels.find((c) => c.kind === 'section' && c.section === section);
+  const calls = useActiveCalls().data;
+  const open = useOpenCall();
+  const inThis = useInCall(channel?.id);
+  if (!channel) return null;
+  const live = calls?.calls.some((c) => c.channelId === channel.id);
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <Link
+        to={`/chat/${channel.id}`}
+        className="inline-flex min-h-11 items-center rounded-base bg-surface px-4 text-label-lg text-on-surface hover:bg-surface-mid"
+      >
+        Open #{channel.name} chat
+      </Link>
+      {calls?.enabled ? (
+        <button
+          type="button"
+          onClick={() => open(toCallChannel(channel))}
+          className="inline-flex min-h-11 items-center rounded-base border border-current px-4 text-label-lg hover:bg-white/20"
+        >
+          {inThis ? 'Return to section call' : live ? 'Join section call' : 'Start section call'}
+        </button>
+      ) : null}
+    </div>
+  );
+}
 
 /** Screen 4: one section's day. Team members see their own section; founders can switch between all of them. */
 export function SectionPage({ me, section }: { me: Me; section: SectionId }) {
@@ -31,31 +63,38 @@ export function SectionPage({ me, section }: { me: Me; section: SectionId }) {
       tone={section}
       heroSize="roomy"
       hero={
-        <div className="flex min-w-0 flex-col gap-3">
-          {founder ? (
-            <nav aria-label="Sections" className="flex flex-wrap gap-2">
-              {ACTIVE_SECTION_IDS.map((s) => (
-                <NavLink
-                  key={s}
-                  to={`/sections/${s}`}
-                  className={({ isActive }) =>
-                    [
-                      'inline-flex min-h-8 items-center rounded-sm px-2.5 text-label-md',
-                      isActive ? 'bg-surface text-on-surface' : section === 'bde' ? 'bg-black/10 hover:bg-black/15' : 'bg-white/15 hover:bg-white/25',
-                    ].join(' ')
-                  }
-                >
-                  {SECTIONS[s].short}
-                </NavLink>
-              ))}
-            </nav>
-          ) : (
-            <div>
-              <HeroChip tone={section}>Your section</HeroChip>
-            </div>
-          )}
-          <h1 className="text-display-sm lg:text-display-lg">{title(section)}</h1>
-        </div>
+        <>
+          <div className="flex min-w-0 flex-col gap-3">
+            {founder ? (
+              <nav aria-label="Sections" className="flex flex-wrap gap-2">
+                {ACTIVE_SECTION_IDS.map((s) => (
+                  <NavLink
+                    key={s}
+                    to={`/sections/${s}`}
+                    className={({ isActive }) =>
+                      [
+                        'inline-flex min-h-8 items-center rounded-sm px-2.5 text-label-md',
+                        isActive
+                          ? 'bg-surface text-on-surface'
+                          : section === 'bde'
+                            ? 'bg-black/10 hover:bg-black/15'
+                            : 'bg-white/15 hover:bg-white/25',
+                      ].join(' ')
+                    }
+                  >
+                    {SECTIONS[s].short}
+                  </NavLink>
+                ))}
+              </nav>
+            ) : (
+              <div>
+                <HeroChip tone={section}>Your section</HeroChip>
+              </div>
+            )}
+            <h1 className="text-display-sm lg:text-display-lg">{title(section)}</h1>
+          </div>
+          <SectionActions section={section} />
+        </>
       }
     >
       {q.isError ? (
@@ -70,7 +109,10 @@ export function SectionPage({ me, section }: { me: Me; section: SectionId }) {
             </h2>
             {past ? (
               <p className="border-b border-outline-variant py-3 text-body-md">
-                <Link to={`/sections/${section}`} className="inline-flex min-h-6 items-center underline underline-offset-4">
+                <Link
+                  to={`/sections/${section}`}
+                  className="inline-flex min-h-6 items-center underline underline-offset-4"
+                >
                   See today’s updates
                 </Link>
               </p>
@@ -108,7 +150,9 @@ export function SectionPage({ me, section }: { me: Me; section: SectionId }) {
               Section members ({v.members.length})
             </h2>
             {v.members.length === 0 ? (
-              <p className="py-gutter-md text-body-md text-on-surface-variant">Nobody is in this section yet.</p>
+              <p className="py-gutter-md text-body-md text-on-surface-variant">
+                Nobody is in this section yet.
+              </p>
             ) : (
               <ul className="divide-y divide-outline-variant border-b border-outline-variant">
                 {v.members.map((m) => (
@@ -123,7 +167,9 @@ export function SectionPage({ me, section }: { me: Me; section: SectionId }) {
                       {m.person.name}
                       {m.online ? <span className="sr-only"> (online)</span> : null}
                     </span>
-                    <span className={['text-label-md', stateText[m.state].tone].join(' ')}>{stateText[m.state].text}</span>
+                    <span className={['text-label-md', stateText[m.state].tone].join(' ')}>
+                      {stateText[m.state].text}
+                    </span>
                   </li>
                 ))}
               </ul>

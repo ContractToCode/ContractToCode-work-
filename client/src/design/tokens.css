@@ -9,6 +9,9 @@
   --font-sans: 'Figtree', ui-sans-serif, system-ui, sans-serif;
 
   --color-*: initial;
+  /* Used only as a tint over section colours (bg-white/10 and so on). */
+  --color-white: #ffffff;
+  --color-black: #000000;
   --color-transparent: transparent;
   --color-current: currentColor;
   --color-primary: #15161a;

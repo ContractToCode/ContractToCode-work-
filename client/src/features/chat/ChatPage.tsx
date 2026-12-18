@@ -12,6 +12,8 @@ import { Icon } from '../../components/Icon.tsx';
 import { Modal } from '../../components/Modal.tsx';
 import { inputClass } from '../../components/Field.tsx';
 import { formatDay, istTime } from '../../lib/format.ts';
+import { useActiveCalls } from '../calls/api.ts';
+import { toCallChannel, useInCall, useOpenCall } from '../calls/parts.tsx';
 import {
   flatten,
   useChannels,
@@ -93,6 +95,7 @@ export function ChatPage({ me }: { me: Me }) {
       heroMobileOnly
       plainOnMobile={Boolean(id)}
       bleed
+      joinsCall={id}
       hero={
         id ? (
           <div className="flex w-full items-center gap-2">
@@ -127,13 +130,14 @@ export function ChatPage({ me }: { me: Me }) {
                 {title(otherUnread)} ({otherUnread.unread})<span className="sr-only"> unread, open it</span>
               </Link>
             ) : null}
+            {current ? <CallButton channel={current} compact /> : null}
           </div>
         ) : (
           <h1 className="text-display-sm">Chat</h1>
         )
       }
     >
-      <div className="lg:page lg:grid lg:h-[calc(100dvh-4rem)] lg:grid-cols-12 lg:gap-0">
+      <div className="lg:page lg:grid lg:h-[calc(100dvh-4rem-var(--call-bar))] lg:grid-cols-12 lg:gap-0">
         <aside
           aria-label="Chats"
           className={[
@@ -185,6 +189,39 @@ export function ChatPage({ me }: { me: Me }) {
       </div>
     </AppFrame>
   );
+}
+
+/** Start, join or go back to this channel's call. Nothing shows until calls are set up. */
+function CallButton({ channel, compact = false }: { channel: ChannelSummary; compact?: boolean }) {
+  const { data } = useActiveCalls();
+  const open = useOpenCall();
+  const inThis = useInCall(channel.id);
+  if (!data?.enabled || (channel.kind === 'dm' && !channel.with?.active)) return null;
+  const live = data.calls.some((c) => c.channelId === channel.id);
+  const label = inThis ? 'Return to call' : live ? 'Join live call' : 'Start call';
+  const go = () => open(toCallChannel(channel));
+  if (compact) {
+    // On phones the green bar already offers a live call; this button starts one.
+    return live && !inThis ? null : (
+      <IconButton icon="videocam" label={label} onClick={go} className="size-11! shrink-0 text-on-surface!" />
+    );
+  }
+  return (
+    <Button variant={live || inThis ? 'success' : 'secondary'} size="sm" icon="videocam" onClick={go} className="ml-auto">
+      {label}
+    </Button>
+  );
+}
+
+/** "Live" beside a channel in the list. */
+function LiveMark({ id }: { id: string }) {
+  const live = useActiveCalls().data?.calls.some((c) => c.channelId === id);
+  return live ? (
+    <span className="inline-flex shrink-0 items-center gap-1 text-label-md font-normal text-on-online-tint">
+      <Icon name="videocam" size={16} />
+      Live
+    </span>
+  ) : null;
 }
 
 /** True at desktop width (the two-pane layout). */
@@ -268,8 +305,9 @@ function ChannelRow({ c, active }: { c: ChannelSummary; active: boolean }) {
           <span aria-hidden className={['size-2 shrink-0 rounded-full lg:hidden', dot[tone]].join(' ')} />
         )}
         <span className="min-w-0 flex-1">
-          <span className={['block truncate text-label-lg', c.unread ? 'font-semibold' : ''].join(' ')}>
-            {title(c)}
+          <span className={['flex items-center gap-2 text-label-lg', c.unread ? 'font-semibold' : ''].join(' ')}>
+            <span className="truncate">{title(c)}</span>
+            <LiveMark id={c.id} />
           </span>
           {c.last ? (
             <span
@@ -465,6 +503,7 @@ function Conversation({ channel, me }: { channel: ChannelSummary; me: Me }) {
   const today = istDate(new Date());
   const yesterday = addDays(today, -1);
   const dm = channel.kind === 'dm' ? channel.with : null;
+  const live = useActiveCalls().data?.calls.some((c) => c.channelId === channel.id);
 
   return (
     <>
@@ -489,9 +528,11 @@ function Conversation({ channel, me }: { channel: ChannelSummary; me: Me }) {
             </h1>
             <span className="text-label-md text-on-surface-variant">
               {channel.memberCount} {channel.memberCount === 1 ? 'member' : 'members'}
+              {live ? ' · Live call active' : ''}
             </span>
           </>
         )}
+        <CallButton channel={channel} />
       </header>
       <div
         className={['h-0.5 lg:hidden', tone === 'company' ? 'bg-outline' : dot[tone]].join(' ')}

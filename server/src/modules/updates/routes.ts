@@ -6,7 +6,7 @@ import { discussSchema, objectIdSchema, postUpdateSchema, replySchema, saveUpdat
 import type { MyUpdate, Reply } from '@hub/shared/types.ts';
 import { HttpError, notFound, parse } from '../../http/errors.ts';
 import { Channel, DailyUpdate, Message, Notification, UpdateReply, User, type DailyUpdateDoc } from '../../db/models.ts';
-import { channelRooms } from '../chat/routes.ts';
+import { channelRooms } from '../chat/channels.ts';
 import { requireAuth } from '../../auth/middleware.ts';
 import type { Realtime } from '../../realtime/io.ts';
 import { personRef, repliesFor, roleOf } from './shared.ts';

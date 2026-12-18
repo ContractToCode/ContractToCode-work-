@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { Link, NavLink } from 'react-router';
 import { m } from 'motion/react';
 import { ROLES, type SectionId } from '@hub/shared/roles.ts';
@@ -8,6 +8,8 @@ import { Icon } from '../components/Icon.tsx';
 import { useSignOut } from '../lib/auth.ts';
 import { useUnreadByPage } from '../features/updates/api.ts';
 import { useChatUnread } from '../features/chat/api.ts';
+import { useActiveCalls } from '../features/calls/api.ts';
+import { CallNotice, JoinBar, useJoinable } from '../features/calls/JoinBar.tsx';
 import { DESKTOP_NAV, MOBILE_TABS, visible, type NavItem } from './nav.ts';
 
 /** Hero / top-bar colour. Founders = near-black, sections take their own colour (from the screens). */
@@ -40,6 +42,8 @@ interface AppFrameProps {
   /** Calendar (screens 9 and 13): the hero band shows on phones only, and the content spans the full width. */
   heroMobileOnly?: boolean;
   bleed?: boolean;
+  /** Channel whose call this page already offers on desktop (the chat header): no second Join button there. */
+  joinsCall?: string;
   children: ReactNode;
 }
 
@@ -54,17 +58,25 @@ export function AppFrame({
   plannedNav = false,
   heroMobileOnly = false,
   bleed = false,
+  joinsCall,
 }: AppFrameProps) {
+  const { call, more } = useJoinable(me, !plannedNav);
+  const barOnPhoneOnly = call !== null && call.channelId === joinsCall;
   const tabs = pick(MOBILE_TABS, me, plannedNav);
   const showTabs = tabs.length >= 2;
   return (
-    <div className="flex min-h-dvh flex-col bg-surface">
+    <div
+      className="flex min-h-dvh flex-col bg-surface"
+      style={{ '--call-bar': call && !barOnPhoneOnly ? '3.25rem' : '0px' } as CSSProperties}
+    >
       <a
         href="#main"
         className="sr-only z-50 rounded-sm bg-surface px-4 py-2 text-label-lg text-on-surface focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
       >
         Skip to content
       </a>
+      {call ? <JoinBar call={call} more={more} phoneOnly={barOnPhoneOnly} /> : null}
+      <CallNotice />
       <div
         className={[
           toneBg[tone],
@@ -112,6 +124,9 @@ function useNavUnread(enabled: boolean): Record<string, number> {
 const pick = (items: NavItem[], me: Me, planned: boolean) =>
   planned ? items.filter((i) => i.roles(me.role)) : visible(items, me.role);
 
+/** Is a call you can join going on? (The green dot on Chat.) */
+const useLiveCall = (enabled: boolean) => Boolean(useActiveCalls(enabled).data?.calls.length);
+
 /** Screen-reader words for an unread count on a nav item. */
 function unreadWords(page: string, count: number): string {
   const [one, many] =
@@ -144,6 +159,7 @@ function Unread({ count, page }: { count: number | undefined; page: string }) {
 function TopBar({ me, tone, plannedNav, plain }: { me: Me; tone: Tone; plannedNav: boolean; plain: boolean }) {
   const signOut = useSignOut();
   const unread = useNavUnread(!plannedNav);
+  const live = useLiveCall(!plannedNav);
   const items = pick(DESKTOP_NAV, me, plannedNav);
   const border = [
     tone === 'founders' ? 'border-on-surface-variant/30' : 'border-black/10',
@@ -168,7 +184,11 @@ function TopBar({ me, tone, plannedNav, plain }: { me: Me; tone: Tone; plannedNa
                   ].join(' ')
                 }
               >
+                {live && item.to === '/chat' ? (
+                  <span aria-hidden="true" className="mr-2 inline-block size-2 rounded-full bg-online ring-2 ring-surface" />
+                ) : null}
                 {item.label}
+                {live && item.to === '/chat' ? <span className="sr-only">, a call is live</span> : null}
                 <Unread count={unread[item.to]} page={item.to} />
               </NavLink>
             ))}
@@ -206,6 +226,7 @@ function TopBar({ me, tone, plannedNav, plain }: { me: Me; tone: Tone; plannedNa
 function BottomBar({ me, plannedNav }: { me: Me; plannedNav: boolean }) {
   const tabs = pick(MOBILE_TABS, me, plannedNav);
   const unread = useNavUnread(!plannedNav);
+  const live = useLiveCall(!plannedNav);
   return (
     <nav
       aria-label="Main"
@@ -227,6 +248,9 @@ function BottomBar({ me, plannedNav }: { me: Me; plannedNav: boolean }) {
         >
           <span className="relative">
             <Icon name={t.icon} size={24} />
+            {live && t.to === '/chat' ? (
+              <span aria-hidden="true" className="absolute -bottom-0.5 -left-1.5 size-2.5 rounded-full bg-online ring-2 ring-surface" />
+            ) : null}
             {unread[t.to] ? (
               <span aria-hidden="true" className="absolute -top-1 -right-2.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-blocker px-1 text-[13px] leading-none text-on-blocker tabular">
                 {unread[t.to]}
@@ -235,6 +259,7 @@ function BottomBar({ me, plannedNav }: { me: Me; plannedNav: boolean }) {
           </span>
           <span>
             {t.label}
+            {live && t.to === '/chat' ? <span className="sr-only">, a call is live</span> : null}
             {unread[t.to] ? (
               <span className="sr-only">{unreadWords(t.to, unread[t.to]!)}</span>
             ) : null}

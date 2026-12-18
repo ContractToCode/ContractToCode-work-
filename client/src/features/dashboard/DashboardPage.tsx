@@ -14,6 +14,7 @@ import { useDashboard, useGrid, useMyUpdate, useMarkSeenOn } from '../updates/ap
 import { ReplyComposer, ReplyList, firstName } from '../updates/Replies.tsx';
 import { PostingGrid } from './PostingGrid.tsx';
 import { DiscussInChat } from '../chat/Discuss.tsx';
+import { CallUsageWarning } from '../calls/Usage.tsx';
 
 const num = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
@@ -121,6 +122,7 @@ export function DashboardPage({ me }: { me: Me }) {
       }
     >
       <div ref={root} className="flex flex-col gap-gutter-lg">
+        <CallUsageWarning />
         {exported ? (
           <Banner tone="success" onDismiss={() => setExported(null)}>
             {exported}
