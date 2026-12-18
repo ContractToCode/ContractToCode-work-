@@ -213,7 +213,7 @@ describe('Deactivation ends access immediately', () => {
 
 describe('Socket.IO rooms', () => {
   it('BDE sockets never join founder or developer rooms', async () => {
-    expect(roomsFor('u1', 'bde', 's1')).toEqual(['user:u1', 'session:s1', 'section:bde']);
+    expect(roomsFor('u1', 'bde', 's1')).toEqual(['user:u1', 'session:s1', 'section:bde', 'everyone']);
     expect(roomsFor('u2', 'founder', 's2')).toContain('founders');
     expect(roomsFor('u3', 'admin', 's3')).toEqual([]);
 

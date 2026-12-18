@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { ROLE_IDS } from './roles.ts';
 import { REPLY_TEXT_MAX, UPDATE_TEXT_MAX, isIsoDate } from './updates.ts';
+import { CALENDAR_IDS } from './roles.ts';
+import { LEAD_STATUSES, LEAD_VIEWS, TASK_PRIORITIES, TASK_STATUSES } from './work.ts';
 
 import { PASSWORD_MIN } from './constants.ts';
 export { PASSWORD_MIN };
@@ -107,3 +109,101 @@ export type FirstLoginInput = z.infer<typeof firstLoginSchema>;
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
 export type CreatePersonInput = z.infer<typeof createPersonSchema>;
 export type UpdatePersonInput = z.infer<typeof updatePersonSchema>;
+
+/* ---------- Stage D: leads, tasks, calendar ---------- */
+
+const isoDate = z.string().refine(isIsoDate, 'Use a date like 2026-12-17.');
+const id = z.string().regex(/^[a-f0-9]{24}$/i, 'Invalid id.');
+const text = (max: number) => z.string().trim().max(max, `Use at most ${max} characters.`);
+/** Whole rupees, 0 to 100 crore. Accepts "12,00,000" typed with commas. */
+const rupeesInput = z.preprocess(
+  (v) => (typeof v === 'string' ? Number(v.replace(/[,\s₹]/g, '')) : v),
+  z.number({ message: 'Enter an amount in rupees.' }).int('Whole rupees only.').min(0).max(1_000_000_000),
+);
+
+export const leadViewSchema = z.enum(LEAD_VIEWS).default('open');
+export const createLeadSchema = z.object({
+  company: text(120).min(1, 'Enter a company or person.'),
+  phone: z
+    .string()
+    .trim()
+    .max(30)
+    .regex(/^[+\d][\d\s()-]{5,}$|^$/, 'Use digits, spaces and + only.')
+    .default(''),
+  nextFollowUp: isoDate.nullable().default(null),
+  note: text(2000).default(''),
+});
+export const updateLeadSchema = z
+  .object({
+    company: text(120).min(1, 'Enter a company or person.'),
+    contact: text(120),
+    phone: createLeadSchema.shape.phone,
+    email: z.union([z.literal(''), z.string().trim().toLowerCase().max(254).pipe(z.email('Enter a valid email.'))]),
+    nextFollowUp: isoDate.nullable(),
+    note: text(2000),
+  })
+  .partial();
+export const closeDealSchema = z
+  .object({
+    amount: rupeesInput,
+    advancePaid: rupeesInput,
+    deliveryDate: isoDate,
+    developerId: id,
+  })
+  .refine((v) => v.advancePaid <= v.amount, { path: ['advancePaid'], message: 'Advance can’t be more than the deal.' });
+export const leadStatusSchema = z.object({ status: z.enum(LEAD_STATUSES) });
+export const leadDeveloperSchema = z.object({ developerId: id });
+
+export const taskFilterSchema = z.object({
+  section: z.enum(['founders', 'bde', 'developers']).optional(),
+  mine: z.enum(['1']).optional(),
+});
+export const createTaskSchema = z.object({
+  title: text(200).min(1, 'Give the task a title.'),
+  notes: text(4000).default(''),
+  assigneeId: id,
+  clientId: id.nullable().default(null),
+  priority: z.enum(TASK_PRIORITIES).default('normal'),
+  dueDate: isoDate.nullable().default(null),
+  status: z.enum(TASK_STATUSES).default('todo'),
+});
+export const updateTaskSchema = z
+  .object({
+    title: createTaskSchema.shape.title,
+    notes: text(4000),
+    assigneeId: id,
+    clientId: id.nullable(),
+    priority: z.enum(TASK_PRIORITIES),
+    dueDate: isoDate.nullable(),
+    blocked: z.boolean(),
+  })
+  .partial();
+/** Drag and drop: new column and the neighbours it was dropped between. */
+export const moveTaskSchema = z.object({
+  status: z.enum(TASK_STATUSES),
+  beforeId: id.nullable().default(null),
+  afterId: id.nullable().default(null),
+});
+
+const isoDateTime = z.iso.datetime({ offset: true, message: 'Invalid time.' });
+export const eventRangeSchema = z.object({ from: isoDate, to: isoDate });
+export const eventSchema = z
+  .object({
+    calendar: z.enum(CALENDAR_IDS as unknown as [string, ...string[]]),
+    title: text(160).min(1, 'Give the event a title.'),
+    allDay: z.boolean().default(false),
+    start: isoDateTime,
+    end: isoDateTime,
+    attendeeIds: z.array(id).max(50).default([]),
+    note: text(2000).default(''),
+  })
+  .refine((v) => new Date(v.end) > new Date(v.start), { path: ['end'], message: 'End must be after the start.' })
+  .refine((v) => new Date(v.end).getTime() - new Date(v.start).getTime() <= 31 * 86_400_000, {
+    path: ['end'],
+    message: 'Events can last at most 31 days.',
+  });
+
+export type CreateLeadInput = z.infer<typeof createLeadSchema>;
+export type CloseDealInput = z.input<typeof closeDealSchema>;
+export type CreateTaskInput = z.input<typeof createTaskSchema>;
+export type EventInput = z.input<typeof eventSchema>;

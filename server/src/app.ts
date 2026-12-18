@@ -13,6 +13,9 @@ import { peopleRoutes } from './modules/people/routes.ts';
 import { updatesRoutes } from './modules/updates/routes.ts';
 import { notificationRoutes } from './modules/notifications/routes.ts';
 import { dashboardRoutes, sectionRoutes } from './modules/dashboard/routes.ts';
+import { leadsRoutes } from './modules/leads/routes.ts';
+import { tasksRoutes } from './modules/tasks/routes.ts';
+import { calendarRoutes } from './modules/calendar/routes.ts';
 import type { Realtime } from './realtime/io.ts';
 
 export interface AppOptions {
@@ -78,6 +81,9 @@ export function createApp({ env, realtime }: AppOptions): Express {
   api.use('/notifications', notificationRoutes());
   api.use('/dashboard', dashboardRoutes(realtime));
   api.use('/sections', sectionRoutes(realtime));
+  api.use('/leads', leadsRoutes(realtime));
+  api.use('/tasks', tasksRoutes(realtime));
+  api.use('/events', calendarRoutes(realtime));
   api.get('/health', (_req, res) => void res.json({ ok: true }));
   api.use(apiNotFound);
   api.use(errorHandler);

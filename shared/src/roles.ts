@@ -24,6 +24,8 @@ export const ROLES = {
     managesFounders: true,
     /** Which daily-update form this role fills in (see METRICS in updates.ts). */
     updateForm: 'founder',
+    /** Leads & clients: 'manage' = all leads, amounts, edit; 'assigned' = only clients they build, no amounts, read-only. */
+    leads: 'manage',
   },
   cofounder: {
     id: 'cofounder',
@@ -33,6 +35,7 @@ export const ROLES = {
     managesPeople: true,
     managesFounders: false,
     updateForm: 'founder',
+    leads: 'manage',
   },
   bde: {
     id: 'bde',
@@ -42,6 +45,7 @@ export const ROLES = {
     managesPeople: false,
     managesFounders: false,
     updateForm: 'bde',
+    leads: 'manage',
   },
   developer: {
     id: 'developer',
@@ -51,6 +55,7 @@ export const ROLES = {
     managesPeople: false,
     managesFounders: false,
     updateForm: 'developer',
+    leads: 'assigned',
   },
 } as const satisfies Record<
   string,
@@ -62,6 +67,7 @@ export const ROLES = {
     managesPeople: boolean;
     managesFounders: boolean;
     updateForm: 'founder' | 'bde' | 'developer';
+    leads: 'manage' | 'assigned';
   }
 >;
 
@@ -125,4 +131,67 @@ export function canSeeUpdateThread(actor: Actor, ownerId: string): boolean {
 /** Founders see the dashboard (every section, every person). */
 export function canSeeDashboard(actor: Actor): boolean {
   return isFounderLevel(actor.role);
+}
+
+/* ---------- Leads & clients ---------- */
+
+/** Founders and BDEs work the (shared) lead list; developers only see clients they build. */
+export function canManageLeads(actor: Actor): boolean {
+  return ROLES[actor.role].leads === 'manage';
+}
+
+/** A lead is visible to lead managers, and to the developer assigned to build it. */
+export function canSeeLead(actor: Actor, lead: { developerId: string | null }): boolean {
+  return canManageLeads(actor) || (lead.developerId !== null && lead.developerId === actor.id);
+}
+
+/** Deal amounts (amount, advance, balance) are for founders and BDEs only. */
+export function canSeeDealAmounts(actor: Actor): boolean {
+  return canManageLeads(actor);
+}
+
+/* ---------- Tasks ---------- */
+
+/** Your own section's tasks, anything assigned to you; founders see all. */
+export function canSeeTask(actor: Actor, task: { section: SectionId; assigneeId: string }): boolean {
+  return canSeeSection(actor, task.section) || task.assigneeId === actor.id;
+}
+
+/** Founders assign to anyone; others only to people in their own section (including themselves). */
+export function canAssignTaskTo(actor: Actor, assigneeRole: RoleId): boolean {
+  return isFounderLevel(actor.role) || sectionOf(assigneeRole) === sectionOf(actor.role);
+}
+
+/** Deleting a task: founders, or whoever created it. */
+export function canDeleteTask(actor: Actor, task: { createdBy: string }): boolean {
+  return isFounderLevel(actor.role) || task.createdBy === actor.id;
+}
+
+/* ---------- Calendar ---------- */
+
+export const CALENDAR_IDS = ['company', 'holiday', ...ACTIVE_SECTION_IDS] as const;
+export type CalendarId = 'company' | 'holiday' | SectionId;
+
+export function isCalendarId(v: unknown): v is CalendarId {
+  return typeof v === 'string' && (CALENDAR_IDS as readonly string[]).includes(v);
+}
+
+/** Company calendar and holidays are for everyone; section calendars follow section visibility. */
+export function canSeeCalendar(actor: Actor, calendar: CalendarId): boolean {
+  return calendar === 'company' || calendar === 'holiday' || canSeeSection(actor, calendar);
+}
+
+/** An event is visible through its calendar, or because you were invited. */
+export function canSeeEvent(actor: Actor, ev: { calendar: CalendarId; attendeeIds: string[] }): boolean {
+  return canSeeCalendar(actor, ev.calendar) || ev.attendeeIds.includes(actor.id);
+}
+
+/** Founders write to any calendar (holidays, company); others only to their own section's calendar. */
+export function canWriteCalendar(actor: Actor, calendar: CalendarId): boolean {
+  return isFounderLevel(actor.role) || calendar === sectionOf(actor.role);
+}
+
+/** Change or delete an event: founders, or its creator while they may still write to that calendar. */
+export function canEditEvent(actor: Actor, ev: { calendar: CalendarId; createdBy: string }): boolean {
+  return isFounderLevel(actor.role) || (ev.createdBy === actor.id && canWriteCalendar(actor, ev.calendar));
 }

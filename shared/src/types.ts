@@ -135,10 +135,93 @@ export interface SectionView {
 
 export interface NotificationItem {
   id: string;
-  kind: 'reply';
+  kind: 'reply' | 'task' | 'client';
   text: string;
   /** Where to go: the update's date (My day) or dashboard. */
   link: string;
   createdAt: string;
   read: boolean;
+}
+
+/* ---------- Stage D ---------- */
+
+export interface LeadHistoryItem {
+  at: string;
+  by: string; // name
+  text: string; // "moved it to Building"
+}
+
+export interface Deal {
+  /** null when the viewer may not see amounts (developers). */
+  amount: number | null;
+  advancePaid: number | null;
+  deliveryDate: string;
+  developer: PersonRef | null;
+}
+
+export interface LeadSummary {
+  id: string;
+  company: string;
+  contact: string;
+  phone: string;
+  status: import('./work.ts').LeadStatus;
+  nextFollowUp: string | null;
+  /** Whole days the lead has been open (Talking); null once closed or lost. */
+  openDays: number | null;
+  owner: PersonRef | null;
+  deal: Deal | null;
+}
+
+export interface LeadDetail extends LeadSummary {
+  email: string;
+  note: string;
+  history: LeadHistoryItem[];
+  openTasks: number;
+  canEdit: boolean;
+}
+
+export interface LeadCounts {
+  open: number;
+  followup: number;
+  clients: number;
+  lost: number;
+  stale: number;
+}
+
+export interface TaskItem {
+  id: string;
+  title: string;
+  notes: string;
+  section: import('./roles.ts').SectionId;
+  status: import('./work.ts').TaskStatus;
+  priority: import('./work.ts').TaskPriority;
+  dueDate: string | null;
+  blocked: boolean;
+  order: number;
+  assignee: PersonRef;
+  /** null if there's no client, or the viewer can't see that client. */
+  client: { id: string; company: string } | null;
+  createdBy: string;
+  canDelete: boolean;
+}
+
+export interface CalendarEvent {
+  id: string;
+  calendar: import('./roles.ts').CalendarId;
+  title: string;
+  allDay: boolean;
+  start: string;
+  end: string;
+  note: string;
+  attendees: PersonRef[];
+  canEdit: boolean;
+}
+
+/** Computed, not stored: task deadlines (and, for founders, blockers) shown on the calendar. */
+export interface CalendarMarker {
+  kind: 'deadline' | 'blocker';
+  date: string;
+  title: string;
+  person: PersonRef;
+  link: string;
 }

@@ -73,3 +73,13 @@ export function dateRange(from: string, to: string): string[] {
   for (let d = from; d <= to; d = addDays(d, 1)) out.push(d);
   return out;
 }
+
+/** Start of an IST day as an instant. */
+export function istDayStart(date: string): Date {
+  return new Date(new Date(`${date}T00:00:00Z`).getTime() - IST_OFFSET_MS);
+}
+
+/** Whole days from `a` to `b` (both "YYYY-MM-DD"); negative if b is earlier. */
+export function daysBetween(a: string, b: string): number {
+  return Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
+}

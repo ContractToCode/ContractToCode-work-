@@ -34,14 +34,21 @@ function readCookie(header: string | undefined, name: string): string | undefine
   return undefined;
 }
 
-export type ServerEvent = 'update:changed' | 'update:reply' | 'notification:new' | 'presence';
+export type ServerEvent =
+  | 'update:changed'
+  | 'update:reply'
+  | 'notification:new'
+  | 'presence'
+  | 'lead:changed'
+  | 'task:changed'
+  | 'event:changed';
 
 const MAX_TIMER_MS = 2 ** 31 - 1; // setTimeout limit (~24.8 days)
 
 /** Rooms a user is allowed to be in. Every join goes through here — clients cannot pick rooms. */
 export function roomsFor(userId: string, role: string, sessionId: string): string[] {
   if (!isRoleId(role)) return [];
-  const rooms = [`user:${userId}`, `session:${sessionId}`, `section:${sectionOf(role)}`];
+  const rooms = [`user:${userId}`, `session:${sessionId}`, `section:${sectionOf(role)}`, 'everyone'];
   if (isFounderLevel(role)) rooms.push('founders');
   return rooms;
 }

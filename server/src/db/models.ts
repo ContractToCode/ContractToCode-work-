@@ -1,5 +1,6 @@
 import mongoose, { Schema, type InferSchemaType, type HydratedDocument } from 'mongoose';
-import { ROLE_IDS } from '@hub/shared/roles.ts';
+import { CALENDAR_IDS, ROLE_IDS } from '@hub/shared/roles.ts';
+import { LEAD_STATUSES, TASK_PRIORITIES, TASK_STATUSES } from '@hub/shared/work.ts';
 
 // Reject query objects that contain $-operators coming from user input (NoSQL injection guard).
 mongoose.set('sanitizeFilter', true);
@@ -93,7 +94,7 @@ updateReplySchema.index({ updateId: 1, createdAt: 1 });
 const notificationSchema = new Schema(
   {
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
-    kind: { type: String, enum: ['reply'], required: true },
+    kind: { type: String, enum: ['reply', 'task', 'client'], required: true },
     refId: { type: Schema.Types.ObjectId, required: true },
     actorId: { type: Schema.Types.ObjectId, ref: 'User', default: null },
     text: { type: String, required: true },
@@ -104,6 +105,93 @@ const notificationSchema = new Schema(
 );
 notificationSchema.index({ userId: 1, readAt: 1, createdAt: -1 });
 notificationSchema.index({ createdAt: 1 }, { expireAfterSeconds: 90 * 24 * 3600 }); // kept 90 days
+
+/* ---------- Stage D ---------- */
+
+const leadSchema = new Schema(
+  {
+    /** All BDEs share one lead list today; kept so lead lists can split by section later. */
+    section: { type: String, required: true, default: 'bde' },
+    ownerId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    company: { type: String, required: true, trim: true, maxlength: 120 },
+    contact: { type: String, default: '', maxlength: 120 },
+    phone: { type: String, default: '', maxlength: 30 },
+    email: { type: String, default: '', maxlength: 254 },
+    note: { type: String, default: '', maxlength: 2000 },
+    status: { type: String, enum: LEAD_STATUSES, required: true, default: 'talking' },
+    /** IST date "YYYY-MM-DD" or null. */
+    nextFollowUp: { type: String, default: null },
+    openedAt: { type: Date, required: true, default: () => new Date() },
+    closedAt: { type: Date, default: null },
+    deal: {
+      type: new Schema(
+        {
+          amount: { type: Number, required: true, min: 0 },
+          advancePaid: { type: Number, required: true, min: 0 },
+          deliveryDate: { type: String, required: true },
+          developerId: { type: Schema.Types.ObjectId, ref: 'User', default: null },
+        },
+        { _id: false },
+      ),
+      default: null,
+    },
+    history: {
+      type: [new Schema({ at: Date, byId: Schema.Types.ObjectId, text: String }, { _id: false })],
+      default: [],
+    },
+  },
+  { timestamps: true },
+);
+leadSchema.index({ status: 1, nextFollowUp: 1 });
+leadSchema.index({ status: 1, openedAt: 1 });
+leadSchema.index({ 'deal.developerId': 1 });
+
+const taskSchema = new Schema(
+  {
+    title: { type: String, required: true, trim: true, maxlength: 200 },
+    notes: { type: String, default: '', maxlength: 4000 },
+    /** The assignee's section; follows the assignee when reassigned. */
+    section: { type: String, required: true },
+    assigneeId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    clientId: { type: Schema.Types.ObjectId, ref: 'Lead', default: null },
+    priority: { type: String, enum: TASK_PRIORITIES, required: true, default: 'normal' },
+    dueDate: { type: String, default: null },
+    status: { type: String, enum: TASK_STATUSES, required: true, default: 'todo' },
+    blocked: { type: Boolean, required: true, default: false },
+    /** Position inside its column (fractional, so a drag changes one document). */
+    order: { type: Number, required: true, default: 0 },
+    doneAt: { type: Date, default: null },
+    createdBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+  },
+  { timestamps: true },
+);
+taskSchema.index({ section: 1, status: 1, order: 1 });
+taskSchema.index({ assigneeId: 1, status: 1 });
+taskSchema.index({ clientId: 1 });
+taskSchema.index({ dueDate: 1 });
+
+const eventSchema = new Schema(
+  {
+    calendar: { type: String, enum: CALENDAR_IDS as unknown as string[], required: true },
+    title: { type: String, required: true, trim: true, maxlength: 160 },
+    allDay: { type: Boolean, required: true, default: false },
+    start: { type: Date, required: true },
+    end: { type: Date, required: true },
+    note: { type: String, default: '', maxlength: 2000 },
+    attendeeIds: { type: [Schema.Types.ObjectId], default: [] },
+    createdBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+  },
+  { timestamps: true },
+);
+eventSchema.index({ calendar: 1, start: 1 });
+eventSchema.index({ attendeeIds: 1, start: 1 });
+
+export const Lead = mongoose.model('Lead', leadSchema);
+export const Task = mongoose.model('Task', taskSchema);
+export const CalendarEventModel = mongoose.model('Event', eventSchema);
+export type LeadDoc = HydratedDocument<InferSchemaType<typeof leadSchema>>;
+export type TaskDoc = HydratedDocument<InferSchemaType<typeof taskSchema>>;
+export type EventDoc = HydratedDocument<InferSchemaType<typeof eventSchema>>;
 
 export const User = mongoose.model('User', userSchema);
 export const DailyUpdate = mongoose.model('DailyUpdate', dailyUpdateSchema);
@@ -132,6 +220,6 @@ export async function audit(
 export async function connectDb(uri: string): Promise<void> {
   await mongoose.connect(uri, { autoIndex: true, serverSelectionTimeoutMS: 10_000 });
   await Promise.all(
-    [User, Session, AuditLog, DailyUpdate, UpdateReply, Notification].map((model) => model.syncIndexes()),
+    [User, Session, AuditLog, DailyUpdate, UpdateReply, Notification, Lead, Task, CalendarEventModel].map((model) => model.syncIndexes()),
   );
 }
