@@ -1,4 +1,5 @@
 {
   "framework": null,
+  "installCommand": "cd .. && npm ci",
   "buildCommand": "node ../scripts/vercel-build.mjs"
 }
