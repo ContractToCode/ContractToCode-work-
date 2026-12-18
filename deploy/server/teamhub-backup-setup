@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# The owner runs this once, on the server, after creating the Backblaze B2 bucket and key:  sudo teamhub-backup-setup
+# Asks for the B2 key (hidden) and the owner's age PUBLIC key, turns on the daily timer and runs one backup now.
+set -euo pipefail
+umask 077
+read -rp  "B2 bucket name: " BUCKET
+read -rp  "B2 keyID: " KEYID
+read -rsp "B2 applicationKey (typing is hidden): " APPKEY; echo
+read -rp  "Your age PUBLIC key (starts with age1): " RECIPIENT
+[[ $BUCKET =~ ^[A-Za-z0-9-]{6,50}$ ]] || { echo "Bucket names use letters, numbers and dashes." >&2; exit 1; }
+[[ $RECIPIENT =~ ^age1[0-9a-z]{58}$ ]] || { echo "That isn't an age public key (age1… 62 characters)." >&2; exit 1; }
+[[ $RECIPIENT == AGE-SECRET-KEY* ]] && { echo "That's the PRIVATE key. Keep it off the server; paste the public one." >&2; exit 1; }
+cat > /etc/teamhub/backup.env <<ENV
+B2_BUCKET=${BUCKET}
+AGE_RECIPIENT=${RECIPIENT}
+RCLONE_CONFIG_B2_TYPE=b2
+RCLONE_CONFIG_B2_ACCOUNT=${KEYID}
+RCLONE_CONFIG_B2_KEY="${APPKEY//\"/\\\"}"
+ENV
+chmod 600 /etc/teamhub/backup.env
+systemctl daemon-reload
+systemctl enable --now teamhub-backup.timer
+echo "Running the first backup now…"
+systemctl start teamhub-backup.service
+journalctl -u teamhub-backup -n 5 --no-pager
+echo "Daily backups are on (02:30 IST). Next run: $(systemctl show teamhub-backup.timer -p NextElapseUSecRealtime --value)"

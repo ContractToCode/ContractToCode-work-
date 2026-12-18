@@ -4,6 +4,8 @@ const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     PORT: z.coerce.number().int().positive().default(3000),
+    /** Interface to listen on. Default: only this machine (Caddy forwards public HTTPS traffic). */
+    HOST: z.string().default('127.0.0.1'),
     MONGODB_URI: z.string().min(1, 'MONGODB_URI is required'),
     /** Exact origin the browser uses, e.g. https://hub.example.com — used for Origin checks and Socket.IO CORS. */
     APP_ORIGIN: z.url().transform((v) => new URL(v).origin), // "https://hub.x.com/" → "https://hub.x.com"
@@ -22,6 +24,10 @@ const envSchema = z
         path: ['NODE_ENV'],
         message: 'must be "production" when APP_ORIGIN is https',
       });
+    }
+    // Passwords and session cookies never travel over plain HTTP on a public address.
+    if (env.NODE_ENV === 'production' && !local && !env.APP_ORIGIN.startsWith('https:')) {
+      ctx.addIssue({ code: 'custom', path: ['APP_ORIGIN'], message: 'must be https:// in production' });
     }
     if (env.NODE_ENV === 'production' && !local && env.TRUST_PROXY < 1) {
       ctx.addIssue({ code: 'custom', path: ['TRUST_PROXY'], message: 'set to 1 when running behind Caddy' });

@@ -1,0 +1,18 @@
+[Unit]
+Description=Team Hub encrypted database backup to Backblaze B2
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/etc/teamhub/backup.env
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/teamhub/secrets.env
+EnvironmentFile=/etc/teamhub/backup.env
+ExecStart=/usr/local/sbin/teamhub-backup
+DynamicUser=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+NoNewPrivileges=true
+CapabilityBoundingSet=
+Environment=HOME=/tmp

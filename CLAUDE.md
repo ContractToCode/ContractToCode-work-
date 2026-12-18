@@ -6,10 +6,10 @@ Full plan: `PLAN.md`. Screen specs: `design/SCREENS.md`.
 ## Progress
 
 - [x] Section 1: designs extracted to `/design`, SCREENS.md, skills audited, owner answered questions (17 Dec 2026)
-- [ ] Plan v2 approved by owner → then install skills
+- [x] Plan v2 approved by owner → then install skills
 - [x] Stage A: tokens, components, setup/login, people & roles, design-preview screenshots of new screens (approved 17 Dec 2026)
 - [x] Stage B: my day, founder dashboard, section page, More, replies + notifications (built 18 Dec 2026, awaiting owner approval)
-- [ ] Stage C: first deployment (domain confirmed by owner before this stage)
+- [ ] Stage C: first deployment (started 18 Dec 2026; no domain yet → sslip.io HTTPS)
 - [ ] Stage D: leads & clients, tasks, calendar
 - [ ] Stage E: chat
 - [ ] Stage F: calls
@@ -62,12 +62,12 @@ argon2id passwords, httpOnly secure session cookies, CSRF, login rate limits, Zo
 
 ## Hosting (Stage C)
 
-Owner's choice (18 Dec 2026): frontend on **Vercel**, backend (Express + Socket.IO) on **AWS EC2** Mumbai (ap-south-1), database **MongoDB Atlas** M0.
-- Both on the owner's domain (e.g. `hub.<domain>` → Vercel, `api.hub.<domain>` → EC2) so session cookies stay same-site; a `*.vercel.app` address would break sign-in.
-- Socket.IO connects straight to the EC2 address (Vercel rewrites can't proxy WebSockets). Server needs CORS with credentials for the app origin only; Origin/CSRF checks keep using APP_ORIGIN.
-- EC2: Elastic IP, Caddy HTTPS, systemd restart. Atlas allowlisted to that IP only.
-- Open questions before Stage C: domain; Vercel Pro (~$20/member/month, Hobby is non-commercial only) vs serving the client from EC2.
-- Daily mongodump encrypted with `age` → Backblaze B2 (owner creates account), keep 14 daily copies, tested restore. AWS billing alert. No other paid service without asking.
+Owner's choice (18 Dec 2026): everything on **AWS EC2** Mumbai (ap-south-1) — Express serves the built client, API and Socket.IO on one origin; database **MongoDB Atlas** M0 (AWS Mumbai). No Vercel.
+- No domain yet: HTTPS on a free `<ip-with-dashes>.sslip.io` name (Caddy, automatic certificate). Moving to `hub.<domain>` later = change APP_ORIGIN + Caddy host. Never serve over plain HTTP.
+- EC2: Ubuntu 24.04 LTS, Elastic IP, Caddy HTTPS, systemd restart + hardening, SSH from the owner's IP only. Atlas allowlisted to the Elastic IP only.
+- Secrets live only in `/etc/teamhub/env` on the server (root, 600), entered by the owner on the server — never in chat, Git or the client.
+- Daily mongodump encrypted with `age` (public key on server, private key only with the owner) → Backblaze B2 (owner creates account; key without delete rights; bucket lifecycle keeps 14 days), tested restore. AWS billing alert. No other paid service without asking.
+- Scripts and the owner's step-by-step guide: `deploy/`.
 
 ## Definition of done (every stage)
 

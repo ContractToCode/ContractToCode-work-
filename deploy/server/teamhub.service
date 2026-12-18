@@ -1,0 +1,41 @@
+[Unit]
+Description=ContractToCode Team Hub
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=60
+StartLimitBurst=10
+
+[Service]
+User=teamhub
+Group=teamhub
+WorkingDirectory=/opt/teamhub/current
+EnvironmentFile=/etc/teamhub/app.env
+EnvironmentFile=/etc/teamhub/secrets.env
+ExecStart=/usr/local/bin/node server/src/index.ts
+Restart=always
+RestartSec=3
+# The app only needs to read its own code and talk to the network.
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictSUIDSGID=true
+RestrictNamespaces=true
+RestrictRealtime=true
+LockPersonality=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+UMask=0077
+MemoryMax=1200M
+
+[Install]
+WantedBy=multi-user.target

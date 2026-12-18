@@ -259,6 +259,12 @@ describe('server settings', () => {
     expect(() => loadEnv({ ...base, NODE_ENV: 'production', APP_ORIGIN: 'https://hub.example.com' })).toThrow(
       /TRUST_PROXY/,
     );
+    // Plain HTTP on a public address is refused; the sslip.io HTTPS address is accepted.
+    expect(() =>
+      loadEnv({ ...base, NODE_ENV: 'production', TRUST_PROXY: '1', APP_ORIGIN: 'http://13.233.45.67' }),
+    ).toThrow(/https/);
+    const live = loadEnv({ ...base, NODE_ENV: 'production', TRUST_PROXY: '1', APP_ORIGIN: 'https://13-233-45-67.sslip.io' });
+    expect(live.HOST).toBe('127.0.0.1');
   });
 });
 

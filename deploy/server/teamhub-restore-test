@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Proves a backup can be restored. The owner runs:  sudo teamhub-restore-test
+# Downloads the newest backup, decrypts it with the PRIVATE key the owner pastes (kept in memory only, never
+# written to disk), restores it into a separate scratch database on the same cluster, compares document counts
+# with the live database, then deletes the scratch database.
+set -euo pipefail
+set -a; . /etc/teamhub/secrets.env; . /etc/teamhub/backup.env; set +a
+WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT; chmod 700 "$WORK"
+LATEST="$(rclone lsf "b2:${B2_BUCKET}" --files-only | grep -E '^teamhub-.*\.age$' | sort | tail -1)"
+[[ -n $LATEST ]] || { echo "No backups found in ${B2_BUCKET}." >&2; exit 1; }
+echo "Newest backup: $LATEST"
+read -rsp "Paste your age PRIVATE key (AGE-SECRET-KEY-…, typing is hidden): " KEY; echo
+[[ $KEY == AGE-SECRET-KEY-1* ]] || { echo "That isn't an age private key." >&2; exit 1; }
+CONF="$WORK/mongo.yaml"; printf 'uri: "%s"\n' "${MONGODB_URI//\"/\\\"}" > "$CONF"
+rclone cat "b2:${B2_BUCKET}/${LATEST}" \
+  | age --decrypt --identity <(printf '%s\n' "$KEY") \
+  > "$WORK/dump.archive.gz"
+unset KEY
+DB="$(printf '%s' "$MONGODB_URI" | node -e '
+  let s = ""; process.stdin.on("data", (d) => (s += d)).on("end", () => process.stdout.write(new URL(s.trim()).pathname.slice(1) || "test"));')"
+mongorestore --config="$CONF" --archive="$WORK/dump.archive.gz" --gzip --quiet --drop \
+  --nsFrom "${DB}.*" --nsTo "restore_test.*"
+node --input-type=module - "$CONF" "$DB" <<'JS'
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+const require = createRequire('/opt/teamhub/current/server/');
+const { MongoClient } = require('mongodb');
+const uri = readFileSync(process.argv[2], 'utf8').match(/uri: "(.*)"/)[1].replace(/\\"/g, '"');
+const client = await MongoClient.connect(uri);
+const live = client.db(process.argv[3]), copy = client.db('restore_test');
+let ok = true;
+for (const { name } of await live.listCollections().toArray()) {
+  const [a, b] = await Promise.all([live.collection(name).estimatedDocumentCount(), copy.collection(name).countDocuments()]);
+  console.log(`${name.padEnd(16)} live ${String(a).padStart(6)}   restored ${String(b).padStart(6)}`);
+  if (b === 0 && a > 0) ok = false;
+}
+await copy.dropDatabase();
+await client.close();
+console.log(ok ? 'Restore test PASSED (scratch copy deleted).' : 'Restore test FAILED.');
+process.exit(ok ? 0 : 1);
+JS

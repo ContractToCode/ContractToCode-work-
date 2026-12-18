@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Daily backup: dump the database, encrypt it with the owner's age PUBLIC key, upload to Backblaze B2.
+# The private key never touches this server, so a stolen server can't read the backups.
+# The B2 key has no delete rights; the bucket's lifecycle rule removes copies older than 14 days.
+set -euo pipefail
+: "${MONGODB_URI:?}" "${AGE_RECIPIENT:?}" "${B2_BUCKET:?}"
+STAMP="$(date -u +%Y-%m-%dT%H%MZ)"
+NAME="teamhub-${STAMP}.archive.gz.age"
+CONF="$(mktemp)"; trap 'rm -f "$CONF"' EXIT
+chmod 600 "$CONF"
+# Connection string goes in a private file, not on the command line (other processes could read that).
+printf 'uri: "%s"\n' "${MONGODB_URI//\"/\\\"}" > "$CONF"
+mongodump --config="$CONF" --archive --gzip --quiet \
+  | age --encrypt --recipient "$AGE_RECIPIENT" \
+  | rclone rcat "b2:${B2_BUCKET}/${NAME}"
+SIZE="$(rclone size --json "b2:${B2_BUCKET}/${NAME}" | sed -E 's/.*"bytes":([0-9]+).*/\1/')"
+[[ ${SIZE:-0} -gt 100 ]] || { echo "Backup ${NAME} looks empty (${SIZE:-0} bytes)" >&2; exit 1; }
+echo "Backup ${NAME} uploaded (${SIZE} bytes)."

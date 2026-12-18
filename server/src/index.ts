@@ -12,10 +12,11 @@ export async function start(env = loadEnv()): Promise<http.Server> {
   const realtime = createRealtime(server, env.APP_ORIGIN, cookieConfig(env.NODE_ENV === 'production'));
   const app = createApp({ env, realtime });
   server.on('request', app);
-  await new Promise<void>((resolve) => server.listen(env.PORT, resolve));
-  console.log(`Team Hub listening on :${env.PORT} (${env.NODE_ENV})`);
+  await new Promise<void>((resolve) => server.listen(env.PORT, env.HOST, resolve));
+  console.log(`Team Hub listening on ${env.HOST}:${env.PORT} (${env.NODE_ENV})`);
 
   const shutdown = async () => {
+    server.close(); // stop taking new connections; systemd restarts us
     await realtime.close();
     await mongoose.disconnect();
     process.exit(0);

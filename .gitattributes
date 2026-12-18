@@ -2,3 +2,10 @@
 *.png binary
 *.jpg binary
 *.webp binary
+# Not shipped to the server (deploy/deploy.sh uses git archive)
+design/ export-ignore
+screenshots/ export-ignore
+e2e/ export-ignore
+.claude/ export-ignore
+deploy/ export-ignore
+playwright.config.ts export-ignore
