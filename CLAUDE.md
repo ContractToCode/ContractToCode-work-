@@ -66,6 +66,8 @@ argon2id passwords, httpOnly secure session cookies, CSRF, login rate limits, AP
 
 ## Hosting (Stage C)
 
+**Vercel (owner's choice, 18 Dec 2026 evening):** https://contract-to-code-work.vercel.app, deployed on every push to `main`. `vercel.json` + `scripts/vercel-build.mjs` build the screens and one API function (`server/src/vercel.ts`). No live connections there: the client polls (chat 5 s, the rest 30 s; `VITE_LIVE_UPDATES=poll`), calls are off, nobody shows as online. Env vars, entered by the owner in Vercel: MONGODB_URI, SETUP_TOKEN. The EC2 plan below still works and has live chat, calls and backups.
+
 Owner's choice (18 Dec 2026): everything on **AWS EC2** Mumbai (ap-south-1) — Express serves the built client, API and Socket.IO on one origin; database **MongoDB Atlas** M0 (AWS Mumbai). No Vercel.
 - No domain yet: HTTPS on a free `<ip-with-dashes>.sslip.io` name (Caddy, automatic certificate). Moving to `hub.<domain>` later = change APP_ORIGIN + Caddy host. Never serve over plain HTTP.
 - EC2: Ubuntu 24.04 LTS, Elastic IP, Caddy HTTPS, systemd restart + hardening, SSH from the owner's IP only. Atlas allowlisted to the Elastic IP only.

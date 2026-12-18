@@ -1,11 +1,27 @@
 import { useEffect } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import type { Socket } from 'socket.io-client';
 import { meKey } from './auth.ts';
 import { firstScreenDone } from './first-screen.ts';
 import { chatKeysFor } from '../features/chat/api.ts';
 
 let socket: Socket | null = null;
+
+/** On Vercel there are no live connections: ask for news instead, only while the page is in front. */
+function poll(qc: QueryClient): () => void {
+  const ask = (keys: string[]) => {
+    if (document.visibilityState !== 'visible') return;
+    for (const k of keys) void qc.invalidateQueries({ queryKey: [k] }); // refetches only what's on screen
+  };
+  const all = () =>
+    ask(['me', 'dashboard', 'grid', 'section', 'notifications', 'my-update', 'leads', 'tasks', 'events', 'chat']);
+  const chat = window.setInterval(() => window.location.pathname.startsWith('/chat') && ask(['chat']), 5_000);
+  const rest = window.setInterval(all, 30_000);
+  return () => {
+    window.clearInterval(chat);
+    window.clearInterval(rest);
+  };
+}
 
 /**
  * Keeps one live connection while signed in. Loaded after the first screen (dynamic import)
@@ -15,6 +31,7 @@ export function useRealtime(userId: string | null): void {
   const qc = useQueryClient();
   useEffect(() => {
     if (!userId) return;
+    if (import.meta.env.VITE_LIVE_UPDATES === 'poll') return poll(qc);
     let cancelled = false;
     const start = async () => {
       const { io } = await import('socket.io-client');

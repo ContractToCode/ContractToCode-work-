@@ -7,6 +7,7 @@ export default tseslint.config(
   {
     ignores: [
       '**/dist/**',
+      '.vercel/**',
       'design/**',
       '.claude/**',
       'node_modules/**',
