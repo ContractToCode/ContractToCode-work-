@@ -1,7 +1,7 @@
 import express, { type Express } from 'express';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
-import { rateLimit } from 'express-rate-limit';
+import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import path from 'node:path';
 import fs from 'node:fs';
 import type { Env } from './config/env.ts';
@@ -16,6 +16,7 @@ import { dashboardRoutes, sectionRoutes } from './modules/dashboard/routes.ts';
 import { leadsRoutes } from './modules/leads/routes.ts';
 import { tasksRoutes } from './modules/tasks/routes.ts';
 import { calendarRoutes } from './modules/calendar/routes.ts';
+import { chatRoutes } from './modules/chat/routes.ts';
 import type { Realtime } from './realtime/io.ts';
 
 export interface AppOptions {
@@ -57,21 +58,25 @@ export function createApp({ env, realtime }: AppOptions): Express {
   api.use(express.json({ limit: '100kb' }));
   api.use(cookieParser());
   api.use(sameOrigin(env.APP_ORIGIN));
-  api.use(
+  const perMinute = (limit: number, keyGenerator?: (req: express.Request) => string) =>
     rateLimit({
       windowMs: 60_000,
-      limit: env.NODE_ENV === 'test' ? 100_000 : 600,
+      limit: env.NODE_ENV === 'test' ? 100_000 : limit,
+      ...(keyGenerator ? { keyGenerator } : {}),
       standardHeaders: 'draft-8',
       legacyHeaders: false,
       handler: (_req, _res, next) =>
         next(new HttpError(429, 'RATE_LIMIT', 'Slow down a little and try again.')),
-    }),
-  );
+    });
+  // The whole office can share one address, so this first limit is only a flood guard…
+  api.use(perMinute(6000));
   api.use((_req, res, next) => {
     res.set('Cache-Control', 'no-store');
     next();
   });
   api.use(loadSession(cookie));
+  // …and the everyday limit is per person (per address until signed in). One busy person can't block the others.
+  api.use(perMinute(600, (req) => (req.auth ? `user:${req.auth.user.id as string}` : ipKeyGenerator(req.ip ?? ''))));
   api.use(
     '/auth',
     authRoutes({ cookie, realtime, setupToken: env.SETUP_TOKEN, rateLimit: env.NODE_ENV !== 'test' }),
@@ -84,6 +89,7 @@ export function createApp({ env, realtime }: AppOptions): Express {
   api.use('/leads', leadsRoutes(realtime));
   api.use('/tasks', tasksRoutes(realtime));
   api.use('/events', calendarRoutes(realtime));
+  api.use('/chat', chatRoutes(realtime));
   api.get('/health', (_req, res) => void res.json({ ok: true }));
   api.use(apiNotFound);
   api.use(errorHandler);

@@ -13,6 +13,7 @@ import { playDashboardIntro, preloadGsap } from '../../motion/moments.ts';
 import { useDashboard, useGrid, useMyUpdate, useMarkSeenOn } from '../updates/api.ts';
 import { ReplyComposer, ReplyList, firstName } from '../updates/Replies.tsx';
 import { PostingGrid } from './PostingGrid.tsx';
+import { DiscussInChat } from '../chat/Discuss.tsx';
 
 const num = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
@@ -284,7 +285,11 @@ function BlockerRow({ e }: { e: UpdateEntry }) {
           </div>
           <p className="mt-1 text-body-lg break-words whitespace-pre-wrap">{e.blockers}</p>
           <ReplyList replies={e.replies} label={`Replies to ${e.person.name}`} />
-          {replying ? <ReplyComposer updateId={e.id} to={e.person.name} onClose={() => setReplying(false)} /> : null}
+          {replying ? (
+            <ReplyComposer updateId={e.id} to={e.person.name} onClose={() => setReplying(false)} />
+          ) : (
+            <DiscussInChat updateId={e.id} person={e.person.name} section={e.person.section} />
+          )}
         </div>
       </div>
     </li>
@@ -377,9 +382,12 @@ function GroupRow({ e }: { e: UpdateEntry }) {
             {replying ? (
               <ReplyComposer updateId={e.id} to={e.person.name} onClose={() => setReplying(false)} />
             ) : (
-              <Button variant="text" size="sm" icon="reply" className="mt-1 min-h-9" onClick={() => setReplying(true)} aria-label={`Reply to ${firstName(e.person.name)}`}>
-                Reply
-              </Button>
+              <div className="flex flex-wrap gap-x-2">
+                <Button variant="text" size="sm" icon="reply" className="mt-1 min-h-9" onClick={() => setReplying(true)} aria-label={`Reply to ${firstName(e.person.name)}`}>
+                  Reply
+                </Button>
+                <DiscussInChat updateId={e.id} person={e.person.name} section={e.person.section} />
+              </div>
             )}
           </>
         )}

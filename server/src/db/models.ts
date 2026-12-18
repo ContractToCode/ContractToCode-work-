@@ -1,5 +1,5 @@
 import mongoose, { Schema, type InferSchemaType, type HydratedDocument } from 'mongoose';
-import { CALENDAR_IDS, ROLE_IDS } from '@hub/shared/roles.ts';
+import { ACTIVE_SECTION_IDS, CALENDAR_IDS, ROLE_IDS } from '@hub/shared/roles.ts';
 import { LEAD_STATUSES, TASK_PRIORITIES, TASK_STATUSES } from '@hub/shared/work.ts';
 
 // Reject query objects that contain $-operators coming from user input (NoSQL injection guard).
@@ -188,6 +188,51 @@ const eventSchema = new Schema(
 eventSchema.index({ calendar: 1, start: 1 });
 eventSchema.index({ attendeeIds: 1, start: 1 });
 
+// ---- Chat (Stage E) ----
+const channelSchema = new Schema(
+  {
+    /** "company", "section:bde", or "dm:<idA>:<idB>" (sorted) — one channel per key. */
+    key: { type: String, required: true },
+    kind: { type: String, enum: ['company', 'section', 'dm'], required: true },
+    section: { type: String, default: null },
+    memberIds: { type: [Schema.Types.ObjectId], default: [] },
+  },
+  { timestamps: true },
+);
+channelSchema.index({ key: 1 }, { unique: true });
+channelSchema.index({ memberIds: 1 });
+
+const messageSchema = new Schema(
+  {
+    channelId: { type: Schema.Types.ObjectId, ref: 'Channel', required: true },
+    authorId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    text: { type: String, required: true, maxlength: 4000 },
+    about: { type: new Schema({ label: String, link: String }, { _id: false }), default: null },
+    /** Set by the sender's browser; makes retries safe (see the unique index). */
+    clientId: { type: String },
+  },
+  { timestamps: true },
+);
+// History pages and unread counts both walk a channel by _id.
+messageSchema.index({ channelId: 1, _id: -1 });
+messageSchema.index(
+  { authorId: 1, clientId: 1 },
+  { unique: true, partialFilterExpression: { clientId: { $type: 'string' } } },
+);
+
+const channelReadSchema = new Schema({
+  userId: { type: Schema.Types.ObjectId, required: true },
+  channelId: { type: Schema.Types.ObjectId, required: true },
+  lastReadId: { type: Schema.Types.ObjectId, default: null },
+});
+channelReadSchema.index({ userId: 1, channelId: 1 }, { unique: true });
+
+export const Channel = mongoose.model('Channel', channelSchema);
+export const Message = mongoose.model('Message', messageSchema);
+export const ChannelRead = mongoose.model('ChannelRead', channelReadSchema);
+export type ChannelDoc = HydratedDocument<InferSchemaType<typeof channelSchema>>;
+export type MessageDoc = HydratedDocument<InferSchemaType<typeof messageSchema>>;
+
 export const Lead = mongoose.model('Lead', leadSchema);
 export const Task = mongoose.model('Task', taskSchema);
 export const CalendarEventModel = mongoose.model('Event', eventSchema);
@@ -219,9 +264,21 @@ export async function audit(
   await AuditLog.create({ actorId, action, targetId, meta });
 }
 
+/** Company and section channels always exist (only for sections that have a role). Runs once at startup. */
+export async function ensureChannels(): Promise<void> {
+  const wanted = [
+    { key: 'company', kind: 'company', section: null },
+    ...ACTIVE_SECTION_IDS.map((s) => ({ key: `section:${s}`, kind: 'section', section: s })),
+  ];
+  await Channel.bulkWrite(
+    wanted.map((w) => ({ updateOne: { filter: { key: w.key }, update: { $setOnInsert: w }, upsert: true } })),
+  );
+}
+
 export async function connectDb(uri: string): Promise<void> {
   await mongoose.connect(uri, { autoIndex: true, serverSelectionTimeoutMS: 10_000 });
   await Promise.all(
-    [User, Session, AuditLog, DailyUpdate, UpdateReply, Notification, Lead, Task, CalendarEventModel].map((model) => model.syncIndexes()),
+    [User, Session, AuditLog, DailyUpdate, UpdateReply, Notification, Lead, Task, CalendarEventModel, Channel, Message, ChannelRead].map((model) => model.syncIndexes()),
   );
+  await ensureChannels();
 }

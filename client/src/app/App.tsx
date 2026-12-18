@@ -33,6 +33,7 @@ const TasksPage = lazy(() => import('../features/tasks/TasksPage.tsx').then((m) 
 const CalendarPage = lazy(() =>
   import('../features/calendar/CalendarPage.tsx').then((m) => ({ default: m.CalendarPage })),
 );
+const ChatPage = lazy(() => import('../features/chat/ChatPage.tsx').then((m) => ({ default: m.ChatPage })));
 const SectionPage = lazy(() =>
   import('../features/sections/SectionPage.tsx').then((m) => ({ default: m.SectionPage })),
 );
@@ -170,6 +171,8 @@ const router = createBrowserRouter([
       { path: '/leads/:id', element: <Session>{(me) => <LeadPage me={me} />}</Session> },
       { path: '/tasks', element: <Session>{(me) => <TasksPage me={me} />}</Session> },
       { path: '/calendar', element: <Session>{(me) => <CalendarPage me={me} />}</Session> },
+      { path: '/chat', element: <Session>{(me) => <ChatPage me={me} />}</Session> },
+      { path: '/chat/:id', element: <Session>{(me) => <ChatPage me={me} />}</Session> },
       ...(DesignPreview ? [{ path: '/design-preview/*', element: <DesignPreview /> }] : []),
       { path: '*', element: <NotFound /> },
     ],

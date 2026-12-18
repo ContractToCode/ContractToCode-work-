@@ -70,10 +70,11 @@ export function useGrid(date: string) {
   });
 }
 
-export function useSection(section: SectionId) {
+/** One section's day: today, or an earlier day when `date` is given. */
+export function useSection(section: SectionId, date: string | null = null) {
   return useQuery({
-    queryKey: sectionKey(section),
-    queryFn: () => api<{ section: SectionView }>(`/sections/${section}`).then((r) => r.section),
+    queryKey: [...sectionKey(section), date ?? 'today'],
+    queryFn: () => api<{ section: SectionView }>(`/sections/${section}${date ? `?date=${date}` : ''}`).then((r) => r.section),
   });
 }
 
@@ -129,7 +130,9 @@ export function useMarkSeenOn(page: '/my-day' | '/dashboard' | '/leads' | '/task
     tried.current.add(key);
     const ids = key.split(',');
     api('/notifications/read', { method: 'POST', body: { ids } }).then(
-      () =>
+      async () => {
+        // A refresh already on its way still says "unread"; stop it from putting the count back, then refetch.
+        await qc.cancelQueries({ queryKey: notificationsKey });
         qc.setQueryData<{ notifications: NotificationItem[]; unread: number }>(notificationsKey, (old) =>
           old
             ? {
@@ -137,7 +140,9 @@ export function useMarkSeenOn(page: '/my-day' | '/dashboard' | '/leads' | '/task
                 unread: Math.max(0, old.unread - ids.length),
               }
             : old,
-        ),
+        );
+        void qc.invalidateQueries({ queryKey: notificationsKey });
+      },
       () => undefined, // stays unread; shown again by the nav count
     );
   }, [key, qc]);

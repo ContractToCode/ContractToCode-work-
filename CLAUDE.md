@@ -11,7 +11,7 @@ Full plan: `PLAN.md`. Screen specs: `design/SCREENS.md`.
 - [x] Stage B: my day, founder dashboard, section page, More, replies + notifications (approved 18 Dec 2026)
 - [ ] Stage C: first deployment — scripts, guide and production rehearsal done; going live PAUSED by owner (18 Dec 2026). Resume: owner does deploy/README.md steps 1–4.
 - [x] Stage D: leads & clients, tasks, calendar (built 18 Dec 2026, awaiting owner approval; deploy paused, owner asked to keep building)
-- [ ] Stage E: chat
+- [x] Stage E: chat — channels, DMs, unread, history paging, Discuss in chat (built 18 Dec 2026, awaiting owner approval)
 - [ ] Stage F: calls
 - [ ] Stage G: final audit and polish
 
@@ -25,10 +25,10 @@ One repo: `/client`, `/server`, `/shared`. Express serves the built client. Ask 
 
 ## Commands
 
-- `npm run dev` — API on :3000 (in-memory MongoDB, sample people from `server/src/dev/seed.ts` + sample leads/tasks/events from `seed-work.ts`; unit tests use people/updates only) + Vite on http://localhost:5173. Design preview: `/design-preview` (dev only).
+- `npm run dev` — API on :3000 (in-memory MongoDB, sample people from `server/src/dev/seed.ts` + sample leads/tasks/events from `seed-work.ts` and chat from `seed-chat.ts`; unit tests use people/updates only) + Vite on http://localhost:5173. Design preview: `/design-preview` (dev only).
   The owner's own local Founder login comes from git-ignored `.env.dev.local` (HUB_OWNER_NAME/EMAIL/PASSWORD); never put it in code or commit it.
 - `npm run check` — typecheck (shared, server, client) + ESLint + server tests (Vitest, real Mongo in memory).
-- `npm run e2e` — builds the client, then Playwright + axe-core on every screen; screenshots at 390/768/1440 go to `screenshots/stage-a/`, `stage-b/` and `stage-d/`.
+- `npm run e2e` — builds the client, then Playwright + axe-core on every screen; screenshots at 390/768/1440 go to `screenshots/stage-a/`, `stage-b/`, `stage-d/` and `stage-e/`.
 - `npm run build` / `npm start` — production client build; Express serves it (needs `.env`: MONGODB_URI, APP_ORIGIN, SETUP_TOKEN).
 - `npm run icons -w client` — regenerate the Material Symbols subset after adding an icon name to `client/scripts/gen-icons.mjs`.
 - Node 26 runs server `.ts` directly (type stripping): import with `.ts` extensions, no enums or parameter properties. Mongo filters with `$` operators built by our code must be wrapped in `mongoose.trusted()` (sanitizeFilter is on).
@@ -52,14 +52,15 @@ One repo: `/client`, `/server`, `/shared`. Express serves the built client. Ask 
 - Roles in `/shared/roles.ts`. Founder: everything. Co-founder: everything except create, change, reset the password of, or remove a Founder.
 - BDE / Developer: own section's updates, tasks, chat, calendar; company chat; DMs; work assigned to them. Only existing sections are shown.
 - Leads: founders + BDEs share one list and manage it; developers see only clients they're assigned to, read-only, never amounts. Tasks: own section or assigned to you; assign only within your section (founders anywhere); delete = founders or creator. Calendar: company + India holidays for all, section calendars by section, invitees see the event; write = founders any, others own section only.
-- Update replies: visible only to the update's owner and founders; owner gets a notification. "Discuss in chat" posts to the section channel only when a founder chooses it.
+- Update replies: visible only to the update's owner and founders; owner gets a notification. "Discuss in chat" posts to the section channel only when a founder chooses it, as a link to the update — never its text (teammates don't see each other's blockers).
+- Chat: #all-hands for everyone; section channels = that section + founders; DMs = only the two people (founders can't read others' DMs). Socket events carry the channel id only. Online status: founders see everyone's, others only their own section's (null = show nothing).
 - Enforce on the server for REST, Socket.IO rooms and LiveKit tokens, through one policy module. Never trust the client.
 - Add person: Name, Email, Role → temporary password shown once with Copy; no emails; must be changed at first login; expires after 48 h unused.
 - Deactivating a user kills their sessions, sockets and call access immediately.
 
 ## Security
 
-argon2id passwords, httpOnly secure session cookies, CSRF, login rate limits, Zod on every input, Mongo injection guard, audit log for admin actions. Secrets only in env vars.
+argon2id passwords, httpOnly secure session cookies, CSRF, login rate limits, API limit 600/min per person (6000/min per address, as the office shares one), Zod on every input, Mongo injection guard, audit log for admin actions. Secrets only in env vars.
 
 ## Hosting (Stage C)
 

@@ -225,3 +225,32 @@ export interface CalendarMarker {
   person: PersonRef;
   link: string;
 }
+
+// ---- Chat (Stage E) ----
+
+export interface ChatPerson extends PersonRef {
+  /** Null when you may not see this person's online status (only founders and section-mates may). */
+  online: boolean | null;
+}
+
+export interface ChannelSummary {
+  id: string;
+  kind: 'company' | 'section' | 'dm';
+  section: SectionId | null;
+  /** "all-hands", "bde"… or, for a DM, the other person's name. */
+  name: string;
+  /** The other person in a DM. */
+  with: (ChatPerson & { active: boolean }) | null;
+  memberCount: number;
+  unread: number;
+  last: { text: string; author: string; at: string } | null;
+}
+
+export interface ChatMessage {
+  id: string;
+  author: PersonRef;
+  text: string;
+  createdAt: string;
+  /** "Discuss in chat": the update this message is about. */
+  about: { label: string; link: string } | null;
+}

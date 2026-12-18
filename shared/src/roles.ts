@@ -195,3 +195,15 @@ export function canWriteCalendar(actor: Actor, calendar: CalendarId): boolean {
 export function canEditEvent(actor: Actor, ev: { calendar: CalendarId; createdBy: string }): boolean {
   return isFounderLevel(actor.role) || (ev.createdBy === actor.id && canWriteCalendar(actor, ev.calendar));
 }
+
+// ---- Chat (Stage E) ----
+
+/** Company chat: everyone. Section channels: that section + founders. DMs: only the two people in them (not founders). */
+export function canSeeChannel(
+  actor: Actor,
+  c: { kind: 'company' | 'section' | 'dm'; section: SectionId | null; memberIds: string[] },
+): boolean {
+  if (c.kind === 'company') return true;
+  if (c.kind === 'section') return c.section !== null && canSeeSection(actor, c.section);
+  return c.memberIds.includes(actor.id);
+}

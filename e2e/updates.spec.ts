@@ -111,6 +111,7 @@ test('founders can look at an earlier day and export it as CSV', async ({ page }
 });
 
 test('a founder’s reply shows as a count on My day until the person opens it', async ({ browser }) => {
+  const text = `Offer 10%, not 15%. (${Date.now()})`; // unique, so the test can be repeated
   const sneha = await (await browser.newContext()).newPage();
   await signIn(sneha, 'sneha@contracttocode.in');
   await sneha.goto('/sections/bde');
@@ -119,7 +120,7 @@ test('a founder’s reply shows as a count on My day until the person opens it',
   const founder = await (await browser.newContext()).newPage();
   await signIn(founder, 'aarav@contracttocode.in');
   await founder.getByRole('button', { name: 'Reply to Sneha Reddy' }).click();
-  await founder.getByLabel('Reply to Sneha Reddy').fill('Offer 10%, not 15%.');
+  await founder.getByLabel('Reply to Sneha Reddy').fill(text);
   await founder.getByLabel('Reply to Sneha Reddy').press('Enter');
   await expect(founder.getByText('Reply sent to Sneha')).toBeVisible();
 
@@ -127,6 +128,6 @@ test('a founder’s reply shows as a count on My day until the person opens it',
   await expect(myDay).toBeVisible({ timeout: 10_000 });
   await expectAccessible(sneha, 'section page with unread count');
   await myDay.click();
-  await expect(sneha.getByText('Offer 10%, not 15%.')).toBeVisible();
+  await expect(sneha.getByText(text)).toBeVisible();
   await expect(sneha.getByRole('link', { name: /new repl/ })).toHaveCount(0);
 });

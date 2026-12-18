@@ -11,6 +11,7 @@ import { loadEnv } from '../config/env.ts';
 import { existsSync } from 'node:fs';
 import { seed, seedOwner } from './seed.ts';
 import { seedWork } from './seed-work.ts';
+import { seedChat } from './seed-chat.ts';
 
 export const DEV_SETUP_TOKEN = 'dev-setup-code-not-for-production';
 
@@ -35,6 +36,7 @@ await start(env);
 if (!values.empty) {
   await seed();
   await seedWork();
+  await seedChat();
   console.log('Seeded sample people, leads, tasks and events (password in server/src/dev/seed.ts).');
   // Local owner account from the git-ignored .env.dev.local (repo root). Never in e2e runs.
   const ownerFile = new URL('../../../.env.dev.local', import.meta.url);

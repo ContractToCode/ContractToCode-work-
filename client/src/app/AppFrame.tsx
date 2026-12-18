@@ -7,6 +7,7 @@ import { Avatar } from '../components/Identity.tsx';
 import { Icon } from '../components/Icon.tsx';
 import { useSignOut } from '../lib/auth.ts';
 import { useUnreadByPage } from '../features/updates/api.ts';
+import { useChatUnread } from '../features/chat/api.ts';
 import { DESKTOP_NAV, MOBILE_TABS, visible, type NavItem } from './nav.ts';
 
 /** Hero / top-bar colour. Founders = near-black, sections take their own colour (from the screens). */
@@ -101,12 +102,26 @@ export function AppFrame({
   );
 }
 
+/** Unread counts per nav page: notifications (replies, tasks, clients) plus chat messages. */
+function useNavUnread(enabled: boolean): Record<string, number> {
+  const byPage = useUnreadByPage(enabled);
+  const chat = useChatUnread(enabled);
+  return chat ? { ...byPage, '/chat': chat } : byPage;
+}
+
 const pick = (items: NavItem[], me: Me, planned: boolean) =>
   planned ? items.filter((i) => i.roles(me.role)) : visible(items, me.role);
 
 /** Screen-reader words for an unread count on a nav item. */
 function unreadWords(page: string, count: number): string {
-  const [one, many] = page === '/tasks' ? ['task', 'tasks'] : page === '/leads' ? ['client', 'clients'] : ['reply', 'replies'];
+  const [one, many] =
+    page === '/tasks'
+      ? ['task', 'tasks']
+      : page === '/leads'
+        ? ['client', 'clients']
+        : page === '/chat'
+          ? ['message', 'messages']
+          : ['reply', 'replies'];
   return ` (${count} new ${count === 1 ? one : many})`;
 }
 
@@ -128,7 +143,7 @@ function Unread({ count, page }: { count: number | undefined; page: string }) {
 
 function TopBar({ me, tone, plannedNav, plain }: { me: Me; tone: Tone; plannedNav: boolean; plain: boolean }) {
   const signOut = useSignOut();
-  const unread = useUnreadByPage(!plannedNav);
+  const unread = useNavUnread(!plannedNav);
   const items = pick(DESKTOP_NAV, me, plannedNav);
   const border = [
     tone === 'founders' ? 'border-on-surface-variant/30' : 'border-black/10',
@@ -190,7 +205,7 @@ function TopBar({ me, tone, plannedNav, plain }: { me: Me; tone: Tone; plannedNa
 
 function BottomBar({ me, plannedNav }: { me: Me; plannedNav: boolean }) {
   const tabs = pick(MOBILE_TABS, me, plannedNav);
-  const unread = useUnreadByPage(!plannedNav);
+  const unread = useNavUnread(!plannedNav);
   return (
     <nav
       aria-label="Main"

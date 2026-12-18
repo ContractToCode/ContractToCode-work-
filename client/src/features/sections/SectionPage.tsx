@@ -1,10 +1,11 @@
-import { Link, NavLink } from 'react-router';
+import { Link, NavLink, useSearchParams } from 'react-router';
 import { ACTIVE_SECTION_IDS, SECTIONS, isFounderLevel, type SectionId } from '@hub/shared/roles.ts';
 import type { Me, SectionView } from '@hub/shared/types.ts';
+import { istDate, isIsoDate } from '@hub/shared/updates.ts';
 import { AppFrame, HeroChip } from '../../app/AppFrame.tsx';
 import { Avatar } from '../../components/Identity.tsx';
 import { ErrorState, RowSkeleton } from '../../components/Feedback.tsx';
-import { istTime } from '../../lib/format.ts';
+import { formatDay, istTime } from '../../lib/format.ts';
 import { useSection } from '../updates/api.ts';
 
 const title = (s: SectionId) => (s === 'bde' ? 'Business Development (BDE)' : SECTIONS[s].label);
@@ -17,7 +18,11 @@ const stateText: Record<SectionView['members'][number]['state'], { text: string;
 
 /** Screen 4: one section's day. Team members see their own section; founders can switch between all of them. */
 export function SectionPage({ me, section }: { me: Me; section: SectionId }) {
-  const q = useSection(section);
+  // Links from chat ("About Ananya’s update · Fri 18 Dec") open the day they're about.
+  const [params] = useSearchParams();
+  const asked = params.get('date');
+  const past = isIsoDate(asked) && asked !== istDate() ? asked : null;
+  const q = useSection(section, past);
   const founder = isFounderLevel(me.role);
   const v = q.data;
   return (
@@ -61,12 +66,19 @@ export function SectionPage({ me, section }: { me: Me; section: SectionId }) {
         <div className="grid grid-cols-1 gap-gutter-xl lg:grid-cols-12">
           <section aria-labelledby="sec-updates" className="lg:col-span-7">
             <h2 id="sec-updates" className="border-b border-outline-variant pb-3 text-title-lg">
-              Today’s section updates
+              {past ? `Section updates, ${formatDay(past)}` : 'Today’s section updates'}
             </h2>
+            {past ? (
+              <p className="border-b border-outline-variant py-3 text-body-md">
+                <Link to={`/sections/${section}`} className="inline-flex min-h-6 items-center underline underline-offset-4">
+                  See today’s updates
+                </Link>
+              </p>
+            ) : null}
             {v.updates.length === 0 ? (
               <p className="border-b border-outline-variant py-gutter-md text-body-md text-on-surface-variant">
-                No updates yet today.{' '}
-                {me.section === section ? (
+                {past ? 'No updates were posted that day.' : 'No updates yet today.'}{' '}
+                {me.section === section && !past ? (
                   <Link to="/my-day" className="text-on-surface underline underline-offset-4">
                     Post yours
                   </Link>

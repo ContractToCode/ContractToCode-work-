@@ -2,10 +2,11 @@ import { Router, type Request } from 'express';
 import mongoose from 'mongoose';
 import { canSeeUpdateThread, isFounderLevel, sectionOf } from '@hub/shared/roles.ts';
 import { metricsFor, istDate } from '@hub/shared/updates.ts';
-import { objectIdSchema, postUpdateSchema, replySchema, saveUpdateSchema } from '@hub/shared/schemas.ts';
+import { discussSchema, objectIdSchema, postUpdateSchema, replySchema, saveUpdateSchema } from '@hub/shared/schemas.ts';
 import type { MyUpdate, Reply } from '@hub/shared/types.ts';
 import { HttpError, notFound, parse } from '../../http/errors.ts';
-import { DailyUpdate, Notification, UpdateReply, User, type DailyUpdateDoc } from '../../db/models.ts';
+import { Channel, DailyUpdate, Message, Notification, UpdateReply, User, type DailyUpdateDoc } from '../../db/models.ts';
+import { channelRooms } from '../chat/routes.ts';
 import { requireAuth } from '../../auth/middleware.ts';
 import type { Realtime } from '../../realtime/io.ts';
 import { personRef, repliesFor, roleOf } from './shared.ts';
@@ -204,6 +205,37 @@ export function updatesRoutes(realtime: Realtime): Router {
       reply: { id: reply.id as string, author: personRef(author), text: reply.text, createdAt: reply.createdAt.toISOString() },
       ownerName: owner?.name ?? '',
     });
+  });
+
+  /**
+   * "Discuss in chat" (owner's rule): a founder chooses to post about an update in that person's section channel.
+   * The message links to the update but never quotes it — section teammates don't see each other's blocker text.
+   */
+  r.post('/:id/discuss', async (req, res) => {
+    const u = await loadThread(req);
+    const me = req.auth!.user;
+    if (!isFounderLevel(req.auth!.actor.role)) {
+      throw new HttpError(403, 'FORBIDDEN', 'Only founders can take an update to chat.');
+    }
+    const { text } = parse(discussSchema, req.body);
+    const owner = await User.findById(u.userId);
+    if (!owner) throw notFound('That update');
+    const section = sectionOf(roleOf(owner));
+    checkReplyRate(me.id as string);
+    const channel = await Channel.findOne({ key: `section:${section}` });
+    if (!channel) throw notFound('That channel');
+    const first = owner.name.trim().split(/\s+/)[0] ?? owner.name;
+    const day = new Intl.DateTimeFormat('en-IN', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' }).format(
+      new Date(`${u.date}T12:00:00Z`),
+    );
+    await Message.create({
+      channelId: channel._id,
+      authorId: me._id,
+      text: text || `Let’s talk about ${first}’s update here.`,
+      about: { label: `About ${first}’s update · ${day}`, link: `/sections/${section}?date=${u.date}` },
+    });
+    realtime.notify(channelRooms(channel), 'message:new', { channelId: channel.id as string });
+    res.status(201).json({ channelId: channel.id as string });
   });
 
   return r;

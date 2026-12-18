@@ -41,7 +41,9 @@ export type ServerEvent =
   | 'presence'
   | 'lead:changed'
   | 'task:changed'
-  | 'event:changed';
+  | 'event:changed'
+  | 'message:new'
+  | 'channel:read';
 
 const MAX_TIMER_MS = 2 ** 31 - 1; // setTimeout limit (~24.8 days)
 

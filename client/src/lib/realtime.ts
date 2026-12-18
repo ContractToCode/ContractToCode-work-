@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { Socket } from 'socket.io-client';
 import { meKey } from './auth.ts';
+import { chatKeysFor } from '../features/chat/api.ts';
 
 let socket: Socket | null = null;
 
@@ -36,15 +37,33 @@ export function useRealtime(userId: string | null): void {
       s.on('update:changed', () => refresh('dashboard', 'grid', 'section'));
       s.on('update:reply', () => refresh('dashboard', 'my-update'));
       s.on('notification:new', () => refresh('notifications', 'my-update', 'leads', 'tasks'));
-      s.on('presence', () => refresh('dashboard', 'section'));
+      s.on('presence', () => {
+        refresh('dashboard', 'section');
+        for (const key of chatKeysFor('presence', '')) void qc.invalidateQueries({ queryKey: key });
+      });
       s.on('lead:changed', () => refresh('leads'));
       s.on('task:changed', () => refresh('tasks', 'leads', 'events'));
       s.on('event:changed', () => refresh('events'));
+      // Chat: the event names the channel only; messages come through the permission-checked API.
+      // Bursts are grouped, so a busy channel costs a few requests rather than several per message.
+      const due = new Map<string, readonly unknown[]>();
+      let flush: number | undefined;
+      const chatEvent = (event: 'message' | 'read') => (p: { channelId?: string } | undefined) => {
+        for (const key of chatKeysFor(event, p?.channelId ?? '')) due.set(JSON.stringify(key), key);
+        flush ??= window.setTimeout(() => {
+          flush = undefined;
+          const keys = [...due.values()];
+          due.clear();
+          keys.forEach((queryKey) => void qc.invalidateQueries({ queryKey }));
+        }, 250);
+      };
+      s.on('message:new', chatEvent('message'));
+      s.on('channel:read', chatEvent('read'));
       // After a reconnect we may have missed events: refetch what's on screen.
       let connectedBefore = false;
       s.on('connect', () => {
         attempts = 0;
-        if (connectedBefore) refresh('dashboard', 'grid', 'section', 'notifications', 'my-update', 'leads', 'tasks', 'events');
+        if (connectedBefore) refresh('dashboard', 'grid', 'section', 'notifications', 'my-update', 'leads', 'tasks', 'events', 'chat');
         connectedBefore = true;
       });
       // Role changed: refresh everything we know (the reconnect puts us in the right rooms).

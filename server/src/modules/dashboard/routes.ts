@@ -172,7 +172,7 @@ export function sectionRoutes(realtime: Realtime): Router {
     const section = req.params.section as SectionId;
     if (!(ACTIVE_SECTION_IDS as string[]).includes(section)) throw notFound('That section');
     if (!canSeeSection(req.auth!.actor, section)) throw forbidden();
-    const date = istDate();
+    const date = dateParam(req); // today, or an earlier day (links from "Discuss in chat")
     const [people, updates] = await Promise.all([peopleOn(date), postedOn(date, [section])]);
     const members = people.filter((p) => sectionOf(roleOf(p)) === section);
     const byUser = new Map(updates.map((u) => [String(u.userId), u]));

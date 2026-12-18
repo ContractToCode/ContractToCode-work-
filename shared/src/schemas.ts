@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MESSAGE_MAX } from './chat.ts';
 import { ROLE_IDS } from './roles.ts';
 import { REPLY_TEXT_MAX, UPDATE_TEXT_MAX, isIsoDate } from './updates.ts';
 import { CALENDAR_IDS } from './roles.ts';
@@ -211,3 +212,17 @@ export type CreateLeadInput = z.infer<typeof createLeadSchema>;
 export type CloseDealInput = z.input<typeof closeDealSchema>;
 export type CreateTaskInput = z.input<typeof createTaskSchema>;
 export type EventInput = z.input<typeof eventSchema>;
+
+// ---- Chat (Stage E) ----
+// Lowercased, so one person can't be reached under two spellings of the same id (DM keys are built from ids).
+const objectId = z.string().toLowerCase().regex(/^[a-f0-9]{24}$/, 'Invalid id.');
+export const messageSchema = z.object({
+  text: z.string().trim().min(1, 'Write a message first.').max(MESSAGE_MAX, `Keep it under ${MESSAGE_MAX} characters.`),
+  /** Made by the browser per message, so "Retry" after a lost reply never posts the same message twice. */
+  clientId: z.uuid().optional(),
+});
+export const messagesPageSchema = z.object({ before: objectId.optional() });
+export const markChannelReadSchema = z.object({ lastId: objectId });
+export const dmSchema = z.object({ userId: objectId });
+/** Founder posts an update to its section channel; an optional note goes with it. */
+export const discussSchema = z.object({ text: z.string().trim().max(MESSAGE_MAX).default('') });
