@@ -2,6 +2,7 @@ import type { Server as HttpServer } from 'node:http';
 import { Server } from 'socket.io';
 import { isFounderLevel, isRoleId, sectionOf } from '@hub/shared/roles.ts';
 import { resolveSession, type CookieConfig } from '../auth/sessions.ts';
+import { createPresence, type Presence } from './presence.ts';
 
 export type AccessChange = { userId: string; sessionId?: undefined } | { sessionId: string; userId?: undefined };
 
@@ -15,6 +16,8 @@ export interface Realtime {
   refreshUser(userId: string): void;
   /** One session signed out. */
   endSession(sessionId: string): void;
+  /** Only without live connections (Vercel): where `isOnline` gets its answer from. */
+  presence?: Presence;
   /** Is the person connected right now (any tab or device)? */
   isOnline(userId: string): boolean;
   /**
@@ -158,13 +161,18 @@ export const noopRealtime: Realtime = {
  * `keepAlive` lets that finish after the answer has been sent.
  */
 export function pollingRealtime(keepAlive: (work: Promise<unknown>) => void): Realtime {
+  const presence = createPresence();
   const listeners: ((who: AccessChange) => Promise<void>)[] = [];
-  const accessChanged = (who: AccessChange) =>
+  const accessChanged = (who: AccessChange) => {
+    presence.forget();
     listeners.forEach((fn) =>
       keepAlive(fn(who).catch((err: unknown) => console.error('Access change failed:', (err as Error).message))),
     );
+  };
   return {
     ...noopRealtime,
+    presence,
+    isOnline: (userId) => presence.has(userId),
     onAccessChange: (listener) => void listeners.push(listener),
     revokeUser: (userId) => accessChanged({ userId }),
     refreshUser: (userId) => accessChanged({ userId }),

@@ -36,6 +36,8 @@ const sessionSchema = new Schema(
     expiresAt: { type: Date, required: true },
     absoluteExpiresAt: { type: Date, required: true },
     lastUsedAt: { type: Date, required: true },
+    /** Last report from an open Hub (Vercel only, where there are no live connections): who is online. */
+    pulseAt: { type: Date, default: null },
     ip: { type: String, default: '' },
     userAgent: { type: String, default: '', maxlength: 300 },
   },

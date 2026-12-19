@@ -102,6 +102,13 @@ export function createApp({
     next();
   });
   api.use(loadSession(cookie));
+  if (realtime.presence) {
+    const { presence } = realtime;
+    api.use(async (req, _res, next) => {
+      if (req.auth) await presence.refresh();
+      next();
+    });
+  }
   // …and the everyday limit is per person (per address until signed in). One busy person can't block the others.
   api.use(
     perMinute(600, (req) => (req.auth ? `user:${req.auth.user.id as string}` : ipKeyGenerator(req.ip ?? ''))),
@@ -120,7 +127,7 @@ export function createApp({
   api.use('/events', calendarRoutes(realtime));
   api.use('/chat', chatRoutes(realtime));
   api.use('/calls', callRoutes(calls));
-  api.use('/pulse', pulseRoutes(calls));
+  api.use('/pulse', pulseRoutes(calls, realtime));
   api.get('/health', (_req, res) => void res.json({ ok: true }));
   api.use(apiNotFound);
   api.use(errorHandler);

@@ -77,7 +77,26 @@ const sortDms = (cs: ChannelSummary[]) =>
   [...cs].sort((a, b) => (b.last?.at ?? '').localeCompare(a.last?.at ?? '') || a.name.localeCompare(b.name));
 
 /** Online status is null for people outside your section: then nothing is shown. */
-const onlineText = (online: boolean | null) => (online === null ? '' : online ? 'Online' : 'Offline');
+function OnlineText({ online }: { online: boolean | null }) {
+  if (online === null) return null;
+  return (
+    <span
+      className={[
+        'inline-flex shrink-0 items-center gap-1.5 text-label-md',
+        online ? 'text-on-online-tint' : 'text-on-surface-variant',
+      ].join(' ')}
+    >
+      <span
+        aria-hidden="true"
+        className={[
+          'size-2.5 rounded-full',
+          online ? 'bg-online' : 'border-2 border-on-surface-variant',
+        ].join(' ')}
+      />
+      {online ? 'Online' : 'Offline'}
+    </span>
+  );
+}
 const whenShort = (iso: string) => {
   const day = istDate(new Date(iso));
   return day === istDate(new Date()) ? istTime(iso) : formatDay(day, 'dayMonth');
@@ -220,7 +239,13 @@ function CallButton({ channel, compact = false }: { channel: ChannelSummary; com
     );
   }
   return (
-    <Button variant={live || inThis ? 'success' : 'secondary'} size="sm" icon="videocam" onClick={go} className="ml-auto">
+    <Button
+      variant={live || inThis ? 'success' : 'secondary'}
+      size="sm"
+      icon="videocam"
+      onClick={go}
+      className="ml-auto"
+    >
       {label}
     </Button>
   );
@@ -407,7 +432,7 @@ function NewMessage({ open, onClose, me }: { open: boolean; onClose: () => void;
               >
                 <Avatar name={p.name} section={p.section} size={32} />
                 <span className="min-w-0 flex-1 truncate text-label-lg">{p.name}</span>
-                <span className="text-label-md text-on-surface-variant">{onlineText(p.online)}</span>
+                <OnlineText online={p.online} />
               </button>
             </li>
           ))}
@@ -569,9 +594,11 @@ function Conversation({ channel, me }: { channel: ChannelSummary; me: Me }) {
           <>
             <Avatar name={dm.name} section={dm.section} size={32} muted={!dm.active} />
             <h1 className="text-title-md">{dm.name}</h1>
-            <span className="text-label-md text-on-surface-variant">
-              {!dm.active ? 'Deactivated' : onlineText(dm.online)}
-            </span>
+            {dm.active ? (
+              <OnlineText online={dm.online} />
+            ) : (
+              <span className="text-label-md text-on-surface-variant">Deactivated</span>
+            )}
           </>
         ) : (
           <>

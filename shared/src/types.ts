@@ -277,6 +277,8 @@ export interface Pulse {
   calls: { enabled: boolean; calls: ActiveCall[] };
   /** Changes whenever a message arrives in a channel you can read, or you read one somewhere else. */
   chat: string;
+  /** Changes when someone whose online status you may see comes or goes. */
+  online: string;
 }
 
 export interface CallTicket {

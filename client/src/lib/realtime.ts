@@ -19,6 +19,7 @@ function poll(qc: QueryClient): () => void {
   let asking = false;
   let ticks = 0;
   let chat: string | null = null;
+  let online: string | null = null;
   const visible = () => document.visibilityState === 'visible';
   const pulse = async () => {
     if (asking || stopped) return;
@@ -29,6 +30,10 @@ function poll(qc: QueryClient): () => void {
       qc.setQueryData(activeCallsKey, p.calls);
       if (chat !== null && chat !== p.chat) void qc.invalidateQueries({ queryKey: ['chat'] });
       chat = p.chat;
+      if (online !== null && online !== p.online) {
+        for (const k of ['chat', 'section', 'dashboard']) void qc.invalidateQueries({ queryKey: [k] });
+      }
+      online = p.online;
     } catch {
       // Offline or signed out: api() has dealt with it; the next tick asks again.
     } finally {
