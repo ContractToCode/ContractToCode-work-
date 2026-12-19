@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { Router, type Request } from 'express';
 import mongoose, { type Types } from 'mongoose';
 import { canSeeChannel, canSeeSection, sectionOf, type Actor, type SectionId } from '@hub/shared/roles.ts';
@@ -27,6 +28,24 @@ async function advanceRead(userId: Types.ObjectId, channelId: Types.ObjectId, la
   return done.modifiedCount + done.upsertedCount > 0;
 }
 
+async function visibleChannels(actor: Actor): Promise<ChannelDoc[]> {
+  const me = new mongoose.Types.ObjectId(actor.id);
+  const all = await Channel.find({ $or: [{ kind: t({ $in: ['company', 'section'] }) }, { memberIds: me }] });
+  return all.filter((c) => canSeeChannel(actor, chanActor(c)));
+}
+
+/** Changes when a message arrives in a channel this person can read, or they read one on another device. */
+export async function chatStamp(actor: Actor): Promise<string> {
+  const channels = await visibleChannels(actor);
+  const ids = channels.map((c) => c._id);
+  const [last, reads] = await Promise.all([
+    Message.findOne({ channelId: t({ $in: ids }) }, { _id: 1 }).sort({ _id: -1 }),
+    ChannelRead.find({ userId: new mongoose.Types.ObjectId(actor.id), channelId: t({ $in: ids }) }, { lastReadId: 1 }).sort({ channelId: 1 }),
+  ]);
+  const read = createHash('sha256').update(reads.map((x) => String(x.lastReadId)).join()).digest('base64url').slice(0, 12);
+  return `${channels.length}.${last?.id ?? ''}.${read}`;
+}
+
 export function chatRoutes(realtime: Realtime): Router {
   const r = Router();
   r.use(requireAuth);
@@ -41,12 +60,6 @@ export function chatRoutes(realtime: Realtime): Router {
     }
     recent.push(now);
     recentByKey.set(key, recent);
-  }
-
-  async function visibleChannels(actor: Actor): Promise<ChannelDoc[]> {
-    const me = new mongoose.Types.ObjectId(actor.id);
-    const all = await Channel.find({ $or: [{ kind: t({ $in: ['company', 'section'] }) }, { memberIds: me }] });
-    return all.filter((c) => canSeeChannel(actor, chanActor(c)));
   }
 
   async function load(req: Request): Promise<ChannelDoc> {
@@ -107,8 +120,10 @@ export function chatRoutes(realtime: Realtime): Router {
           unread,
           last: last
             ? {
+                id: last.id as string,
                 text: last.text.slice(0, 140),
                 author: people.get(String(last.authorId))?.name ?? 'Someone',
+                by: people.has(String(last.authorId)) ? personRef(people.get(String(last.authorId))!) : null,
                 at: last.createdAt.toISOString(),
               }
             : null,

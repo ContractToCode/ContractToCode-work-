@@ -1,5 +1,6 @@
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
+import { CALL_RING_SECONDS } from '@hub/shared/calls.ts';
 import { SECTIONS } from '@hub/shared/roles.ts';
 import type { ActiveCall, ChannelSummary, Me } from '@hub/shared/types.ts';
 import { AppFrame } from '../../app/AppFrame.tsx';
@@ -22,6 +23,7 @@ import {
   toggleScreen,
   turnOnSound,
   useCall,
+  type CallChannel,
   type CallPerson,
 } from './store.ts';
 import {
@@ -224,6 +226,14 @@ function LiveCall() {
             Your browser paused the sound.
           </Line>
         ) : null}
+        {c.kind === 'dm' && s.status === 'live' && n === 1 ? (
+          <Ringing
+            key={c.id}
+            channel={c}
+            live={active.data?.calls.find((x) => x.channelId === c.id)}
+            since={since}
+          />
+        ) : null}
         {s.notice ? (
           <Line icon="info" action={{ label: 'Dismiss', run: dismissNotice }}>
             {s.notice}
@@ -287,6 +297,41 @@ function LiveCall() {
       <Controls onLeave={leave} />
     </div>
   );
+}
+
+/** You called someone directly and they aren't here yet. */
+function Ringing({
+  channel,
+  live,
+  since,
+}: {
+  channel: CallChannel;
+  live: ActiveCall | undefined;
+  since: number;
+}) {
+  const navigate = useNavigate();
+  const [over, setOver] = useState(false);
+  useEffect(() => {
+    const left = since + CALL_RING_SECONDS * 1000 - Date.now();
+    const t = window.setTimeout(() => setOver(true), Math.max(left, 0));
+    return () => window.clearTimeout(t);
+  }, [since]);
+  const write = { label: 'Send a message', run: () => void navigate(`/chat/${channel.id}`) };
+  if (live?.declined.length) {
+    return (
+      <Line icon="call_end" action={write}>
+        {channel.name} can’t talk right now.
+      </Line>
+    );
+  }
+  if (over) {
+    return (
+      <Line icon="info" action={write}>
+        {channel.name} hasn’t answered.
+      </Line>
+    );
+  }
+  return <Line icon="call">Ringing {channel.name}…</Line>;
 }
 
 function Line({

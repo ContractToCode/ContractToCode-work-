@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { hasLivekit } from '../scripts/livekit.mjs';
-import { channelId, hangUp, join, person, videoPlays } from './calls.helpers.ts';
+import { channelId, hangUp, join, person, post, videoPlays } from './calls.helpers.ts';
 import { expectAccessible, settle } from './helpers.ts';
 
 test.skip(!hasLivekit(), 'needs the LiveKit test server in .tools/livekit');
@@ -43,6 +43,7 @@ test('call screens', async ({ browser }) => {
   await shoot(rohan, 'call-2-people');
 
   // Someone not in the call: Join bar, chat header, calendar, section page.
+  await post(aarav, `/calls/${dev}/decline`); // the incoming call has its own screenshots
   await aarav.goto('/tasks');
   await expect(aarav.getByText('Call is live in #developers · 2 people')).toBeVisible();
   await shoot(aarav, 'join-bar-tasks');

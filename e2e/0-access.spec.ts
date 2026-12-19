@@ -27,7 +27,7 @@ test('every page has its own name and one main heading', async ({ page }) => {
   }
   expect([...titles]).toHaveLength(FOUNDER.length);
   await page.goto('/nowhere');
-  await expect(page).toHaveTitle('Page not found · Team Hub');
+  await expect(page).toHaveTitle(/^(\(\d+\) )?Page not found · Team Hub$/);
 });
 
 test('keyboard only: changing page puts you at the new page’s content, at the top', async ({ page }) => {
@@ -37,13 +37,13 @@ test('keyboard only: changing page puts you at the new page’s content, at the 
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Leads' }).focus();
   await page.evaluate(() => window.scrollTo(0, 600));
   await page.keyboard.press('Enter');
-  await expect(page).toHaveTitle('Leads & clients · Team Hub');
+  await expect(page).toHaveTitle(/^(\(\d+\) )?Leads & clients · Team Hub$/);
   await expect(page.locator('#main')).toBeFocused();
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   await page.keyboard.press('Tab');
   expect(await page.evaluate(() => Boolean(document.activeElement?.closest('#main')))).toBe(true);
   await page.goBack();
-  await expect(page).toHaveTitle('Founder dashboard · Team Hub');
+  await expect(page).toHaveTitle(/^(\(\d+\) )?Founder dashboard · Team Hub$/);
 });
 
 test('nothing is cut off at 320 px (a small phone, or 400% zoom)', async ({ page }) => {

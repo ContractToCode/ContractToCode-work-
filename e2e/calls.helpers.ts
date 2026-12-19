@@ -43,6 +43,13 @@ export async function hangUp(browser: Browser) {
   }
 }
 
+/** Puts the incoming-call card away: the green bar is underneath. */
+export async function notNow(page: Page) {
+  const card = page.getByRole('alertdialog');
+  await card.getByRole('button', { name: /^(Not now|Decline)$/ }).click();
+  await expect(card).toHaveCount(0);
+}
+
 /** An API call as the signed-in person. */
 export async function post(page: Page, path: string, body: object = {}, method = 'POST') {
   return page.evaluate(

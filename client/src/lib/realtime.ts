@@ -3,31 +3,65 @@ import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import type { Socket } from 'socket.io-client';
 import { meKey } from './auth.ts';
 import { firstScreenDone } from './first-screen.ts';
-import { getCall } from '../features/calls/store.ts';
+import type { Pulse } from '@hub/shared/types.ts';
+import { activeCallsKey } from '../features/calls/api.ts';
+import { api } from './api.ts';
 import { chatKeysFor } from '../features/chat/api.ts';
 
 let socket: Socket | null = null;
 
-/** On Vercel there are no live connections: ask for news instead, only while the page is in front. */
+/**
+ * On Vercel there are no live connections: ask "anything new?" in one small request instead, every 5 s while the page
+ * is in front and every 10 s while it's hidden (so calls still ring). The rest is refreshed only on a visible page.
+ */
 function poll(qc: QueryClient): () => void {
-  const ask = (keys: string[]) => {
-    if (document.visibilityState !== 'visible') return;
-    for (const k of keys) void qc.invalidateQueries({ queryKey: [k] }); // refetches only what's on screen
-  };
-  const all = () =>
-    ask(['me', 'dashboard', 'grid', 'section', 'notifications', 'my-update', 'leads', 'tasks', 'events', 'chat']);
-  const chat = window.setInterval(() => window.location.pathname.startsWith('/chat') && ask(['chat']), 5_000);
-  const rest = window.setInterval(all, 30_000);
-  // During a call also from a hidden tab: every question makes the server check who may still be in it.
-  const calls = window.setInterval(() => {
-    if (document.visibilityState === 'visible' || getCall().status !== 'idle') {
-      void qc.invalidateQueries({ queryKey: ['calls'] });
+  let stopped = false;
+  let asking = false;
+  let ticks = 0;
+  let chat: string | null = null;
+  const visible = () => document.visibilityState === 'visible';
+  const pulse = async () => {
+    if (asking || stopped) return;
+    asking = true;
+    try {
+      const p = await api<Pulse>('/pulse');
+      if (stopped) return;
+      qc.setQueryData(activeCallsKey, p.calls);
+      if (chat !== null && chat !== p.chat) void qc.invalidateQueries({ queryKey: ['chat'] });
+      chat = p.chat;
+    } catch {
+      // Offline or signed out: api() has dealt with it; the next tick asks again.
+    } finally {
+      asking = false;
     }
-  }, 10_000);
+  };
+  const ticker = new Worker(new URL('./ticker.worker.ts', import.meta.url), { type: 'module' });
+  ticker.addEventListener('message', () => {
+    ticks += 1;
+    if (visible() || ticks % 2 === 0) void pulse();
+    if (visible() && ticks % 6 === 0) {
+      for (const k of [
+        'me',
+        'dashboard',
+        'grid',
+        'section',
+        'notifications',
+        'my-update',
+        'leads',
+        'tasks',
+        'events',
+      ]) {
+        void qc.invalidateQueries({ queryKey: [k] }); // refetches only what's on screen
+      }
+    }
+  });
+  const back = () => visible() && void pulse();
+  document.addEventListener('visibilitychange', back);
+  void pulse();
   return () => {
-    window.clearInterval(calls);
-    window.clearInterval(chat);
-    window.clearInterval(rest);
+    stopped = true;
+    ticker.terminate();
+    document.removeEventListener('visibilitychange', back);
   };
 }
 
@@ -59,7 +93,8 @@ export function useRealtime(userId: string | null): void {
       // Deactivated or password reset elsewhere: re-check who we are. If the session is gone, the app shows sign-in.
       s.on('session:revoked', () => void qc.invalidateQueries({ queryKey: meKey }));
       // Daily updates: events carry only a date/section; we refetch through the permission-checked API.
-      const refresh = (...keys: string[]) => keys.forEach((k) => void qc.invalidateQueries({ queryKey: [k] }));
+      const refresh = (...keys: string[]) =>
+        keys.forEach((k) => void qc.invalidateQueries({ queryKey: [k] }));
       s.on('update:changed', () => refresh('dashboard', 'grid', 'section'));
       s.on('update:reply', () => refresh('dashboard', 'my-update'));
       s.on('notification:new', () => refresh('notifications', 'my-update', 'leads', 'tasks'));
@@ -90,7 +125,19 @@ export function useRealtime(userId: string | null): void {
       let connectedBefore = false;
       s.on('connect', () => {
         attempts = 0;
-        if (connectedBefore) refresh('dashboard', 'grid', 'section', 'notifications', 'my-update', 'leads', 'tasks', 'events', 'chat', 'calls');
+        if (connectedBefore)
+          refresh(
+            'dashboard',
+            'grid',
+            'section',
+            'notifications',
+            'my-update',
+            'leads',
+            'tasks',
+            'events',
+            'chat',
+            'calls',
+          );
         connectedBefore = true;
       });
       // Role changed: refresh everything we know (the reconnect puts us in the right rooms).

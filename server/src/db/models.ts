@@ -239,6 +239,8 @@ const callSchema = new Schema({
   startedAt: { type: Date, required: true },
   endedAt: { type: Date, default: null },
   open: { type: Boolean, required: true },
+  /** Pressed Decline while it rang: stop ringing on their other devices, and tell the caller. */
+  declinedBy: { type: [Schema.Types.ObjectId], default: [] },
 });
 // One live call per channel.
 callSchema.index({ channelId: 1 }, { unique: true, partialFilterExpression: { open: true } });

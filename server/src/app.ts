@@ -18,6 +18,7 @@ import { leadsRoutes } from './modules/leads/routes.ts';
 import { tasksRoutes } from './modules/tasks/routes.ts';
 import { calendarRoutes } from './modules/calendar/routes.ts';
 import { chatRoutes } from './modules/chat/routes.ts';
+import { pulseRoutes } from './modules/pulse/routes.ts';
 import { callRoutes, livekitWebhook } from './modules/calls/routes.ts';
 import { callOrigins } from './calls/origins.ts';
 import { createCalls, type Calls } from './calls/service.ts';
@@ -119,6 +120,7 @@ export function createApp({
   api.use('/events', calendarRoutes(realtime));
   api.use('/chat', chatRoutes(realtime));
   api.use('/calls', callRoutes(calls));
+  api.use('/pulse', pulseRoutes(calls));
   api.get('/health', (_req, res) => void res.json({ ok: true }));
   api.use(apiNotFound);
   api.use(errorHandler);

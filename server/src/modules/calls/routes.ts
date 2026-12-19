@@ -32,6 +32,14 @@ export function callRoutes(calls: Calls): Router {
     res.json({ enabled: calls.enabled, usage: await calls.usage() });
   });
 
+  /** "Not now": stops the ringing. Same rule as joining. */
+  r.post('/:channelId/decline', async (req, res) => {
+    const c = await Channel.findById(parse(objectIdSchema, req.params.channelId));
+    if (!c || !canJoinCall(req.auth!.actor, chanActor(c))) throw notFound('That channel');
+    await calls.decline(c, req.auth!.actor.id);
+    res.json({ ok: true });
+  });
+
   /** A short-lived pass for one channel's call. This check is the only way in. */
   r.post('/:channelId/token', async (req, res) => {
     const { actor, user, session } = req.auth!;

@@ -1,9 +1,10 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { setPageName } from './title.ts';
 
 /** The browser tab, the history list and screen readers say which page this is. */
 export function usePageTitle(title: string): void {
   useEffect(() => {
-    document.title = `${title} · Team Hub`;
+    setPageName(title);
   }, [title]);
 }
 

@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import { canJoinCall, sectionOf, type Actor, type SectionId } from '@hub/shared/roles.ts';
-import { CALL_FREE_MINUTES, CALL_WARN_AT } from '@hub/shared/calls.ts';
+import { CALL_FREE_MINUTES, CALL_RING_SECONDS, CALL_WARN_AT } from '@hub/shared/calls.ts';
 import { channelName } from '@hub/shared/chat.ts';
 import type { ActiveCall, CallTicket, CallUsage } from '@hub/shared/types.ts';
 import {
@@ -34,6 +34,8 @@ export interface Calls {
   url: string | null;
   active(actor: Actor): Promise<ActiveCall[]>;
   join(channel: ChannelDoc, user: UserDoc, sessionId: string): Promise<CallTicket>;
+  /** Stop ringing for this person, on all their devices. */
+  decline(channel: ChannelDoc, userId: string): Promise<void>;
   usage(): Promise<CallUsage>;
   /** Returns false when the signature is wrong. */
   webhook(body: string, authHeader: string | undefined): Promise<boolean>;
@@ -256,6 +258,10 @@ export function createCalls(backend: CallBackend | null, realtime: Realtime, opt
       const visits = await CallVisit.find({ channelId: t({ $in: [...mine.keys()] }), leftAt: null }).sort({
         joinedAt: 1,
       });
+      // Someone who was in a call and left isn't called back into it.
+      const been = new Set(
+        (await CallVisit.distinct('callId', { callId: t({ $in: open.map((c) => c._id) }), userId: me })).map(String),
+      );
       const others = [...mine.values()].flatMap((c) => (c.kind === 'dm' ? c.memberIds : []));
       const users = await User.find({ _id: t({ $in: [...visits.map((v) => v.userId), ...others] }) });
       const people = new Map(users.map((u) => [u.id as string, u]));
@@ -281,9 +287,25 @@ export function createCalls(backend: CallBackend | null, realtime: Realtime, opt
                 : channelName(c.kind as 'company' | 'section', c.section as SectionId | null),
             startedAt: call.startedAt.toISOString(),
             people: inCall,
+            ringing:
+              Date.now() - call.startedAt.getTime() < CALL_RING_SECONDS * 1000 &&
+              !here.includes(actor.id) &&
+              !been.has(String(call._id)) &&
+              !call.declinedBy.some((x) => String(x) === actor.id),
+            declined: c.kind === 'dm' ? call.declinedBy.map(String) : [],
           },
         ];
       });
+    },
+
+    async decline(channel, userId) {
+      const done = await Call.updateOne(
+        { channelId: channel._id, open: true },
+        { $addToSet: { declinedBy: new mongoose.Types.ObjectId(userId) } },
+      );
+      if (done.modifiedCount) {
+        realtime.notify(channelRooms(channel), 'call:changed', { channelId: channel.id as string });
+      }
     },
 
     async join(channel, user, sessionId) {

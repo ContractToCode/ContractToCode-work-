@@ -82,6 +82,12 @@ const TasksPage = pages.tasks.show((m) => m.TasksPage);
 const CalendarPage = pages.calendar.show((m) => m.CalendarPage);
 const ChatPage = pages.chat.show((m) => m.ChatPage);
 const CallPage = pages.call.show((m) => m.CallPage);
+// Sounds, incoming calls and message pop-ups: after the first screen, like everything nobody sees straight away.
+const Alerts = lazy(() =>
+  firstScreenDone(queryClient)
+    .then(() => import('../features/alerts/Alerts.tsx'))
+    .then((m) => ({ default: m.Alerts })),
+);
 const CallDock = lazy(() => import('../features/calls/CallDock.tsx').then((m) => ({ default: m.CallDock })));
 const SectionPage = pages.sections.show((m) => m.SectionPage);
 
@@ -181,6 +187,11 @@ function Root() {
       <Suspense fallback={<FullPageLoading />}>
         <Outlet />
       </Suspense>
+      {me.data && !me.data.mustChangePassword ? (
+        <Suspense fallback={null}>
+          <Alerts key={me.data.id} me={me.data} />
+        </Suspense>
+      ) : null}
       {inCall ? (
         <Suspense fallback={null}>
           <CallDock />

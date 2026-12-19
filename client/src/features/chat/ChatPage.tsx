@@ -12,6 +12,7 @@ import { Icon } from '../../components/Icon.tsx';
 import { Modal } from '../../components/Modal.tsx';
 import { inputClass } from '../../components/Field.tsx';
 import { formatDay, istTime } from '../../lib/format.ts';
+import { BackgroundAlertsOffer } from '../alerts/AlertSettings.tsx';
 import { useActiveCalls } from '../calls/api.ts';
 import { toCallChannel, useInCall, useOpenCall } from '../calls/parts.tsx';
 import {
@@ -40,6 +41,13 @@ const badge: Record<Tone, string> = {
   bde: 'bg-bde text-on-bde',
   founders: 'bg-founders text-on-founders',
   company: 'bg-on-surface-variant text-surface',
+};
+/** Unread: tinted, with a bar in the channel's colour, so it stands out without reading the number. */
+const unreadRow: Record<Tone, string> = {
+  developers: 'bg-developers-tint text-on-developers-tint shadow-[inset_3px_0_0_var(--color-developers)]',
+  bde: 'bg-bde-tint text-on-bde-tint shadow-[inset_3px_0_0_var(--color-bde)]',
+  founders: 'bg-founders-tint text-on-founders-tint shadow-[inset_3px_0_0_var(--color-founders)]',
+  company: 'bg-surface-mid text-on-surface shadow-[inset_3px_0_0_var(--color-on-surface-variant)]',
 };
 const rule: Record<Tone, string> = {
   developers: 'border-developers',
@@ -70,6 +78,10 @@ const sortDms = (cs: ChannelSummary[]) =>
 
 /** Online status is null for people outside your section: then nothing is shown. */
 const onlineText = (online: boolean | null) => (online === null ? '' : online ? 'Online' : 'Offline');
+const whenShort = (iso: string) => {
+  const day = istDate(new Date(iso));
+  return day === istDate(new Date()) ? istTime(iso) : formatDay(day, 'dayMonth');
+};
 const unreadWords = (n: number) => `${n} unread message${n === 1 ? '' : 's'}`;
 
 export function ChatPage({ me }: { me: Me }) {
@@ -255,6 +267,7 @@ function ChannelList({
   if (loading) return <RowSkeleton rows={4} />;
   return (
     <>
+      <BackgroundAlertsOffer />
       <h2 className="pb-2 text-label-md text-on-surface-variant">Channels</h2>
       <ul className="flex flex-col gap-1">
         {rooms.map((c) => (
@@ -290,7 +303,7 @@ function ChannelRow({ c, active }: { c: ChannelSummary; active: boolean }) {
         aria-current={active ? 'page' : undefined}
         className={[
           'flex min-h-11 items-center gap-3 rounded-sm px-3 py-2.5 transition-colors duration-100',
-          active ? activeRow[tone] : 'hover:bg-surface-low',
+          active ? activeRow[tone] : c.unread ? unreadRow[tone] : 'hover:bg-surface-low',
         ].join(' ')}
       >
         {c.kind === 'dm' && c.with ? (
@@ -306,16 +319,19 @@ function ChannelRow({ c, active }: { c: ChannelSummary; active: boolean }) {
           <span aria-hidden className={['size-2 shrink-0 rounded-full lg:hidden', dot[tone]].join(' ')} />
         )}
         <span className="min-w-0 flex-1">
-          <span className={['flex items-center gap-2 text-label-lg', c.unread ? 'font-semibold' : ''].join(' ')}>
+          <span className={['flex items-center gap-2 text-label-lg', c.unread ? 'font-bold!' : ''].join(' ')}>
             <span className="truncate">{title(c)}</span>
             <LiveMark id={c.id} />
+            {c.unread && c.last ? (
+              <span className="ml-auto shrink-0 text-label-md tabular">{whenShort(c.last.at)}</span>
+            ) : null}
           </span>
           {c.last ? (
             <span
               className={[
                 'block truncate text-label-md',
-                active ? 'opacity-80' : 'text-on-surface-variant',
-                c.kind === 'dm' ? '' : 'lg:hidden',
+                c.unread ? 'font-semibold!' : active ? 'opacity-80' : 'text-on-surface-variant',
+                c.kind === 'dm' || c.unread ? '' : 'lg:hidden',
               ].join(' ')}
             >
               {c.kind === 'dm' ? '' : `${c.last.author.split(' ')[0]}: `}
@@ -326,9 +342,8 @@ function ChannelRow({ c, active }: { c: ChannelSummary; active: boolean }) {
         {c.unread ? (
           <span
             className={[
-              'inline-flex size-5 shrink-0 items-center justify-center rounded-full text-label-md tabular',
+              'inline-flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full px-1.5 text-label-lg tabular',
               badge[tone],
-              c.unread > 9 ? 'w-auto min-w-5 px-1.5' : '',
             ].join(' ')}
           >
             <span aria-hidden>{c.unread > 99 ? '99+' : c.unread}</span>
@@ -444,6 +459,38 @@ function Conversation({ channel, me }: { channel: ChannelSummary; me: Me }) {
   const lastId = outbox.at(-1)?.clientId ?? savedId;
   const lastMine = outbox.length > 0 || messages.at(-1)?.author.id === me.id;
   const shownOnce = useRef(false);
+  const [away, setAway] = useState(false);
+
+  // Where your unread messages begin. Set once, from the count when you opened the chat, so the line stays while you
+  // read (opening a chat marks it read at once). Also set when messages come in while the page is hidden.
+  const [unreadAtOpen] = useState(channel.unread);
+  const [newFrom, setNewFrom] = useState<string | null>(null);
+  const [counted, setCounted] = useState(false);
+  if (!counted && q.isSuccess && !q.isFetching) {
+    setCounted(true);
+    setNewFrom(firstUnread(messages, unreadAtOpen, me.id));
+  }
+  const lastSeen = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (document.visibilityState === 'visible') lastSeen.current = savedId;
+    const back = () => {
+      if (document.visibilityState !== 'visible') return;
+      const i = messages.findIndex((x) => x.id === lastSeen.current);
+      const next = i >= 0 ? messages.slice(i + 1).find((x) => x.author.id !== me.id) : undefined;
+      if (next) setNewFrom(next.id);
+      lastSeen.current = savedId;
+    };
+    document.addEventListener('visibilitychange', back);
+    return () => document.removeEventListener('visibilitychange', back);
+  }, [messages, savedId, me.id]);
+  const newAt = newFrom ? messages.findIndex((x) => x.id === newFrom) : -1;
+  const newCount = newAt < 0 ? 0 : messages.slice(newAt).filter((x) => x.author.id !== me.id).length;
+  const newLine = useRef<HTMLParagraphElement>(null);
+  // More unread than fits: start reading at the first one, not at the end.
+  useLayoutEffect(() => {
+    const line = newLine.current;
+    if (newFrom && line && line.getBoundingClientRect().top < 120) line.scrollIntoView({ block: 'center' });
+  }, [newFrom]);
 
   // Follow new messages when you're at the bottom (or just sent one).
   useLayoutEffect(() => {
@@ -476,9 +523,13 @@ function Conversation({ channel, me }: { channel: ChannelSummary; me: Me }) {
   useEffect(() => {
     const el = endRef.current;
     if (!el) return;
-    const io = new IntersectionObserver(([e]) => (atBottom.current = Boolean(e?.isIntersecting)), {
-      rootMargin: '0px 0px 120px 0px',
-    });
+    const io = new IntersectionObserver(
+      ([e]) => {
+        atBottom.current = Boolean(e?.isIntersecting);
+        setAway(!atBottom.current);
+      },
+      { rootMargin: '0px 0px 120px 0px' },
+    );
     io.observe(el);
     return () => io.disconnect();
   }, []);
@@ -584,7 +635,17 @@ function Conversation({ channel, me }: { channel: ChannelSummary; me: Me }) {
                           <span className="h-px flex-1 bg-outline-variant" aria-hidden />
                         </p>
                       ) : null}
-                      <MessageRow m={m} divider={day === prevDay} />
+                      {m.id === newFrom && !lastMine ? (
+                        <p
+                          ref={newLine}
+                          className="flex items-center gap-3 py-2 text-label-lg text-on-blocker-tint"
+                        >
+                          <span className="h-0.5 flex-1 bg-blocker" aria-hidden />
+                          {newCount === 1 ? '1 new message' : `${newCount} new messages`}
+                          <span className="h-0.5 flex-1 bg-blocker" aria-hidden />
+                        </p>
+                      ) : null}
+                      <MessageRow m={m} divider={day === prevDay && (m.id !== newFrom || lastMine)} />
                     </li>
                   );
                 })}
@@ -614,10 +675,28 @@ function Conversation({ channel, me }: { channel: ChannelSummary; me: Me }) {
           </>
         )}
         <div ref={endRef} />
+        {away && messages.length ? (
+          <div className="pointer-events-none sticky bottom-40 z-10 flex justify-center lg:bottom-3">
+            <Button
+              size="sm"
+              icon="arrow_downward"
+              className="pointer-events-auto shadow-2xl"
+              onClick={() => endRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' })}
+            >
+              Latest messages
+            </Button>
+          </div>
+        ) : null}
       </div>
       <Composer channel={channel} onSend={send} disabled={Boolean(dm && !dm.active)} />
     </>
   );
+}
+
+/** The first of the last `count` messages from others (or the oldest one loaded, if it's further back). */
+function firstUnread(messages: ChatMessage[], count: number, meId: string): string | null {
+  const theirs = messages.filter((x) => x.author.id !== meId);
+  return count && theirs.length ? theirs[Math.max(0, theirs.length - count)]!.id : null;
 }
 
 function MessageRow({

@@ -243,7 +243,7 @@ export interface ChannelSummary {
   with: (ChatPerson & { active: boolean }) | null;
   memberCount: number;
   unread: number;
-  last: { text: string; author: string; at: string } | null;
+  last: { id: string; text: string; author: string; by: PersonRef | null; at: string } | null;
 }
 
 export interface ChatMessage {
@@ -266,6 +266,17 @@ export interface ActiveCall {
   name: string;
   startedAt: string;
   people: PersonRef[];
+  /** Just started, and you haven't joined or declined: your Hub should ring. */
+  ringing: boolean;
+  /** Direct calls: who pressed Decline. */
+  declined: string[];
+}
+
+/** The quick "anything new?" answer for browsers without a live connection. */
+export interface Pulse {
+  calls: { enabled: boolean; calls: ActiveCall[] };
+  /** Changes whenever a message arrives in a channel you can read, or you read one somewhere else. */
+  chat: string;
 }
 
 export interface CallTicket {

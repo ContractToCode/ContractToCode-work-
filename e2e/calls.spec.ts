@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { hasLivekit } from '../scripts/livekit.mjs';
-import { channelId, hangUp, inCall, join, person, post, videoPlays } from './calls.helpers.ts';
+import { channelId, hangUp, inCall, join, notNow, person, post, videoPlays } from './calls.helpers.ts';
 import { expectAccessible, signIn } from './helpers.ts';
 
 // Real calls: several browsers, a real LiveKit server on this computer, made-up cameras and microphones.
@@ -28,6 +28,7 @@ test('start a call from chat, join from the green bar, see and hear each other',
   await rohan.getByRole('button', { name: 'Start call' }).click();
   await inCall(rohan);
 
+  await notNow(ananya);
   const bar = ananya.getByText('Call is live in #developers · 1 person');
   await expect(bar).toBeVisible();
   await ananya.getByRole('button', { name: 'Join the call in #developers' }).click();
@@ -312,6 +313,7 @@ test('a direct call is private, and signing out ends it', async ({ browser }) =>
   await priya.getByRole('button', { name: 'Start call' }).click();
   await inCall(priya);
   const vikram = await person(browser, 'vikram', { width: 390, height: 844 });
+  await notNow(vikram);
   await expect(vikram.getByText('Call is live with Priya Nair')).toBeVisible();
   const aarav = await person(browser, 'aarav');
   await expect(aarav.getByRole('heading', { level: 1 })).toBeVisible();

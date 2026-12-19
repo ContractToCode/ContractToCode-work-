@@ -6,3 +6,6 @@ export const CALL_WARN_AT = 0.8;
 export const CALL_MAX_PEOPLE = 25;
 /** Someone left alone in a call is taken out after this long. */
 export const CALL_ALONE_MINUTES = 15;
+
+/** How long a new call rings for the people it's for. */
+export const CALL_RING_SECONDS = 45;

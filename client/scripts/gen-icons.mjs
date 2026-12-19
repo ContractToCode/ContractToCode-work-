@@ -14,6 +14,7 @@ const names = [
   'more_vert', 'key', 'block', 'restart_alt', 'manage_accounts', 'check', 'radio_button_unchecked', 'keyboard_arrow_down',
   'present_to_all', 'mic_off', 'videocam_off', 'picture_in_picture_alt', 'contacts', 'business_center', 'info',
   'edit', 'arrow_forward', 'graphic_eq', 'inbox', 'notifications', 'menu', 'delete', 'drag_indicator', 'open_in_new',
+  'volume_up', 'volume_off', 'phone_missed', 'notifications_active', 'arrow_downward',
 ];
 const out = {};
 for (const n of names) {

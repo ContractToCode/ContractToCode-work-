@@ -15,3 +15,6 @@ stitch_contracttocode_team_hub_prototype.zip
 
 # Passwords never go to GitHub
 *credentials*.env
+
+# The original sound files; the app uses the copies in client/src/sounds
+/*.mp3

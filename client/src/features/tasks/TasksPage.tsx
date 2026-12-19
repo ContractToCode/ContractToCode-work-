@@ -186,7 +186,7 @@ export function TasksPage({ me }: { me: Me }) {
       hero={
         <>
           <div className="flex flex-col gap-2">
-            <p className="text-label-md opacity-80">{founder ? 'All sections' : SECTIONS[me.section].label}</p>
+            <p className="text-label-md">{founder ? 'All sections' : SECTIONS[me.section].label}</p>
             <h1 className="text-display-sm lg:text-display-lg">Tasks board</h1>
           </div>
           <Button variant="on-dark" icon="add" onClick={() => setCreating(true)} className="w-full sm:w-auto">

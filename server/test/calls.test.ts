@@ -441,3 +441,59 @@ describe('Without an always-on server (Vercel)', () => {
     expect(h.livekit.removed).toEqual([`channel-${id}|${rohanId}`]);
   });
 });
+
+describe('Ringing', () => {
+  const dmOf = async (a: Agent, other: string) =>
+    (await a.post('/api/chat/dm', { userId: await idOf(`${other}@contracttocode.in`) })).body.channel.id as string;
+
+  it('a new call rings for those it’s for, until they join, decline or time passes', async () => {
+    const [priya, rohan, aarav] = [await login('priya'), await login('rohan'), await login('aarav')];
+    const id = await dmOf(priya, 'rohan');
+    expect(id).toMatch(/^[0-9a-f]{24}$/);
+    await joinCall(priya, id);
+    expect((await calls(rohan))[0]).toMatchObject({ channelId: id, ringing: true, declined: [] });
+    expect((await calls(priya))[0]!.ringing).toBe(false); // the caller
+
+    // Only the two people may decline it.
+    expect((await aarav.post(`/api/calls/${id}/decline`)).status).toBe(404);
+    expect((await rohan.post(`/api/calls/${id}/decline`)).status).toBe(200);
+    expect((await calls(rohan))[0]!.ringing).toBe(false);
+    expect((await calls(priya))[0]!.declined).toEqual([await idOf('rohan@contracttocode.in')]);
+  });
+
+  it('a section call rings for the section, keeps who declined private, and stops after 45 seconds', async () => {
+    const [rohan, ananya, karthik, priya] = [await login('rohan'), await login('ananya'), await login('karthik'), await login('priya')];
+    const id = await channelId('section:developers');
+    const first = await joinCall(rohan, id);
+    expect((await calls(ananya))[0]!.ringing).toBe(true);
+    expect(await calls(priya)).toEqual([]);
+    expect((await priya.post(`/api/calls/${id}/decline`)).status).toBe(404);
+    await ananya.post(`/api/calls/${id}/decline`);
+    expect((await calls(karthik))[0]).toMatchObject({ ringing: true, declined: [] });
+    // Leaving while others stay doesn't ring you back.
+    await joinCall(await login('siddharth'), id);
+    h.livekit.hangUp(first);
+    await h.calls.check();
+    expect((await calls(rohan))[0]!.ringing).toBe(false);
+    await Call.updateOne({ open: true }, { $set: { startedAt: new Date(Date.now() - 46_000) } });
+    expect((await calls(karthik))[0]!.ringing).toBe(false);
+  });
+
+  it('the quick check follows the same rules and changes with every message and read', async () => {
+    const [rohan, ananya, priya] = [await login('rohan'), await login('ananya'), await login('priya')];
+    expect((await h.agent().get('/api/pulse')).status).toBe(401);
+    const pulse = async (a: Agent) => (await a.get('/api/pulse')).body as { chat: string; calls: { calls: ActiveCall[] } };
+    const id = await channelId('section:developers');
+    const before = { ananya: await pulse(ananya), priya: await pulse(priya) };
+    expect((await pulse(ananya)).chat).toBe(before.ananya.chat);
+    const sent = await rohan.post(`/api/chat/${id}/messages`, { text: 'hello', clientId: crypto.randomUUID() });
+    const after = await pulse(ananya);
+    expect(after.chat).not.toBe(before.ananya.chat);
+    expect((await pulse(priya)).chat).toBe(before.priya.chat); // a BDE learns nothing about developers' messages
+    await ananya.post(`/api/chat/${id}/read`, { lastId: sent.body.message.id });
+    expect((await pulse(ananya)).chat).not.toBe(after.chat);
+    await joinCall(rohan, id);
+    expect((await pulse(ananya)).calls.calls).toHaveLength(1);
+    expect((await pulse(priya)).calls.calls).toEqual([]);
+  });
+});

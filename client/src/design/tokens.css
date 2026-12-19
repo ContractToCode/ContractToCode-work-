@@ -104,6 +104,35 @@
   --ease-exit: cubic-bezier(0.3, 0, 1, 1);
 
   --breakpoint-lg: 64rem;
+
+  /* An incoming call: circles spreading from the caller, and the phone icon shaking. */
+  --animate-ring-out: ring-out 2.1s var(--ease-enter) infinite;
+  --animate-ring-shake: ring-shake 1.4s ease-in-out infinite;
+  @keyframes ring-out {
+    from {
+      opacity: 0.7;
+      transform: scale(1);
+    }
+    to {
+      opacity: 0;
+      transform: scale(1.5);
+    }
+  }
+  @keyframes ring-shake {
+    0%,
+    50%,
+    100% {
+      transform: rotate(0);
+    }
+    10%,
+    30% {
+      transform: rotate(-14deg);
+    }
+    20%,
+    40% {
+      transform: rotate(14deg);
+    }
+  }
 }
 
 @layer base {
@@ -125,6 +154,12 @@
   }
   .on-dark :focus-visible {
     outline-color: var(--color-on-primary);
+  }
+  /* Incoming BDE call: orange screen on phones, dark card on desktop. */
+  @media (width >= 64rem) {
+    .ring-call-bde :focus-visible {
+      outline-color: var(--color-on-primary);
+    }
   }
   @media (width < 64rem) {
     .plain-mobile :focus-visible {

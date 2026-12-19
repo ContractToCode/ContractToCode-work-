@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import type { ActiveCall, Me } from '@hub/shared/types.ts';
 import { Button } from '../../components/Button.tsx';
 import { Icon } from '../../components/Icon.tsx';
+import { useAlerts } from '../alerts/store.ts';
 import { useActiveCalls } from './api.ts';
 import { dismissNotice, useCall } from './store.ts';
 import { callPlace, toCallChannel, useOpenCall } from './parts.tsx';
@@ -14,7 +15,8 @@ const rank = (c: ActiveCall, me: Me) =>
 export function useJoinable(me: Me, enabled = true): { call: ActiveCall | null; more: number } {
   const { data } = useActiveCalls(enabled);
   const busy = useCall((s) => s.status !== 'idle');
-  const calls = [...(data?.calls ?? [])].sort((a, b) => rank(a, me) - rank(b, me));
+  const ringing = useAlerts((s) => s.ringing?.channelId); // the incoming call itself is on screen
+  const calls = (data?.calls ?? []).filter((c) => c.channelId !== ringing).sort((a, b) => rank(a, me) - rank(b, me));
   return busy || !calls.length ? { call: null, more: 0 } : { call: calls[0]!, more: calls.length - 1 };
 }
 

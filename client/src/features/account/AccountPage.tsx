@@ -10,6 +10,7 @@ import { Button } from '../../components/Button.tsx';
 import { Banner } from '../../components/Feedback.tsx';
 import { ApiError, api } from '../../lib/api.ts';
 import { useSetMe, useSignOut } from '../../lib/auth.ts';
+import { AlertSettings } from '../alerts/AlertSettings.tsx';
 import { CallMinutes } from '../calls/Usage.tsx';
 
 const EMPTY = { currentPassword: '', password: '', confirm: '' };
@@ -71,6 +72,7 @@ export function AccountPage({ me }: { me: Me }) {
           >
             Sign out
           </Button>
+          <AlertSettings />
           {canSeeDashboard(me) ? <CallMinutes /> : null}
         </section>
 
