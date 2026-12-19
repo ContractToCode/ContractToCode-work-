@@ -2,8 +2,10 @@ import { createHash } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AccessToken, TokenVerifier } from 'livekit-server-sdk';
 import type { ActiveCall } from '@hub/shared/types.ts';
-import { Call, CallVisit, Channel, Session } from '../src/db/models.ts';
+import { Call, CallVisit, Channel, Session, User } from '../src/db/models.ts';
 import { livekitBackend } from '../src/calls/livekit.ts';
+import { createCalls } from '../src/calls/service.ts';
+import { pollingRealtime } from '../src/realtime/io.ts';
 import { loadEnv } from '../src/config/env.ts';
 import { idOf, startHarness, type Agent, type Harness } from './harness.ts';
 
@@ -394,5 +396,48 @@ describe('LiveKit tokens and webhooks (real signing)', () => {
     expect(() =>
       loadEnv({ ...prod, LIVEKIT_URL: 'ws://calls.test', LIVEKIT_API_KEY: key, LIVEKIT_API_SECRET: secret }),
     ).toThrow('wss://');
+  });
+});
+
+describe('Without an always-on server (Vercel)', () => {
+  it('asking which calls are on compares first; losing access ends the call after the answer', async () => {
+    const work: Promise<unknown>[] = [];
+    const keepAlive = (p: Promise<unknown>) => void work.push(p);
+    const realtime = pollingRealtime(keepAlive);
+    const service = createCalls(h.livekit, realtime, { poll: false, checkOnRead: true, keepAlive });
+    const id = await channelId('section:developers');
+    const rohan = await login('rohan');
+    const rohanId = await idOf('rohan@contracttocode.in');
+    const sid = h.livekit.connect((await token(rohan, id)).body.token);
+
+    // Nobody told us about the connection: asking is enough.
+    const seen = await service.active({ id: rohanId, role: 'developer' });
+    expect(seen.map((c) => c.people.map((p) => p.id))).toEqual([[rohanId]]);
+
+    await User.updateOne({ _id: rohanId }, { $set: { status: 'deactivated' } });
+    realtime.revokeUser(rohanId);
+    expect(work.length).toBeGreaterThan(0); // handed over, so the function stays awake for it
+    await Promise.all(work);
+    expect(h.livekit.removed).toEqual([`channel-${id}|${rohanId}`]);
+    expect((await CallVisit.findOne({ sid }))!.leftAt).not.toBeNull();
+  });
+
+  it('tries again when LiveKit doesn’t answer', async () => {
+    const work: Promise<unknown>[] = [];
+    const keepAlive = (p: Promise<unknown>) => void work.push(p);
+    const realtime = pollingRealtime(keepAlive);
+    createCalls(h.livekit, realtime, { poll: false, checkOnRead: true, keepAlive });
+    const id = await channelId('section:developers');
+    const rohan = await login('rohan');
+    const rohanId = await idOf('rohan@contracttocode.in');
+    await joinCall(rohan, id);
+    await Session.deleteMany({ userId: rohanId });
+    h.livekit.down = true;
+    realtime.revokeUser(rohanId);
+    await work[0];
+    expect(h.livekit.removed).toEqual([]);
+    h.livekit.down = false;
+    for (let i = 0; i < work.length; i++) await work[i]; // later tries add themselves
+    expect(h.livekit.removed).toEqual([`channel-${id}|${rohanId}`]);
   });
 });

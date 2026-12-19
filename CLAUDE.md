@@ -9,7 +9,7 @@ Full plan: `PLAN.md`. Screen specs: `design/SCREENS.md`.
 - [x] Plan v2 approved by owner → then install skills
 - [x] Stage A: tokens, components, setup/login, people & roles, design-preview screenshots of new screens (approved 17 Dec 2026)
 - [x] Stage B: my day, founder dashboard, section page, More, replies + notifications (approved 18 Dec 2026)
-- [ ] Stage C: first deployment — scripts, guide and production rehearsal done; going live PAUSED by owner (18 Dec 2026). Resume: owner does deploy/README.md steps 1–4.
+- [x] Stage C: live on Vercel since 19 Dec 2026 (owner's choice; see Hosting). Calls there wait for the owner's LiveKit account. The AWS scripts and guide stay ready but unused.
 - [x] Stage D: leads & clients, tasks, calendar (approved 18 Dec 2026)
 - [x] Stage E: chat — channels, DMs, unread, history paging, Discuss in chat (approved 18 Dec 2026)
 - [x] Stage F: calls (approved 18 Dec 2026). Not yet tried on real LiveKit Cloud (owner creates the account: deploy/README.md “Video calls”)
@@ -66,7 +66,7 @@ argon2id passwords, httpOnly secure session cookies, CSRF, login rate limits, AP
 
 ## Hosting (Stage C)
 
-**Vercel (owner's choice, 18 Dec 2026 evening):** https://contract-to-code-work.vercel.app, deployed on every push to `main`. `vercel.json` + `scripts/vercel-build.mjs` build the screens and one API function (`server/src/vercel.ts`). No live connections there: the client polls (chat 5 s, the rest 30 s; `VITE_LIVE_UPDATES=poll`), calls are off, nobody shows as online. Env vars, entered by the owner in Vercel: MONGODB_URI, SETUP_TOKEN. The EC2 plan below still works and has live chat, calls and backups.
+**Vercel (owner's choice, 18 Dec 2026 evening):** https://contract-to-code-work.vercel.app, deployed on every push to `main`. `vercel.json` + `scripts/vercel-build.mjs` build the screens and one API function (`server/src/vercel.ts`). No live connections there: the client polls (chat 5 s, calls 10 s, the rest 30 s; `VITE_LIVE_UPDATES=poll`) and nobody shows as online. Calls work with LiveKit Cloud: the server compares who is connected on every `GET /api/calls` (at most every 5 s), webhook and access change (`pollingRealtime`, `checkOnRead`, `keepAlive` = Vercel's waitUntil). Env vars, entered by the owner in Vercel: MONGODB_URI, SETUP_TOKEN, APP_ORIGIN, and for calls LIVEKIT_URL/API_KEY/API_SECRET (needed at build time too, for the CSP: redeploy after changing). Owner's helpers: `scripts/live-setup.mjs`, `live-founder.mjs`, `live-calls.mjs`. No backups there yet. The EC2 plan below still works and has instant chat and backups.
 
 Owner's choice (18 Dec 2026): everything on **AWS EC2** Mumbai (ap-south-1) — Express serves the built client, API and Socket.IO on one origin; database **MongoDB Atlas** M0 (AWS Mumbai). No Vercel.
 - No domain yet: HTTPS on a free `<ip-with-dashes>.sslip.io` name (Caddy, automatic certificate). Moving to `hub.<domain>` later = change APP_ORIGIN + Caddy host. Never serve over plain HTTP.

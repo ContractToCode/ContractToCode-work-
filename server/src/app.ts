@@ -19,6 +19,7 @@ import { tasksRoutes } from './modules/tasks/routes.ts';
 import { calendarRoutes } from './modules/calendar/routes.ts';
 import { chatRoutes } from './modules/chat/routes.ts';
 import { callRoutes, livekitWebhook } from './modules/calls/routes.ts';
+import { callOrigins } from './calls/origins.ts';
 import { createCalls, type Calls } from './calls/service.ts';
 import type { Realtime } from './realtime/io.ts';
 
@@ -27,15 +28,6 @@ export interface AppOptions {
   realtime: Realtime;
   /** Left out: no calls. */
   calls?: Calls;
-}
-
-/** Where the browser may open a call connection. LiveKit Cloud also uses regional addresses of the same domain. */
-function callOrigins(url: string | null): string[] {
-  if (!url) return [];
-  const cloud = new URL(url).hostname.endsWith('.livekit.cloud')
-    ? ['wss://*.livekit.cloud', 'https://*.livekit.cloud']
-    : [];
-  return [url, url.replace(/^ws/, 'http'), ...cloud];
 }
 
 /** Live updates have their own address and their own handler; everything else is the web app. Never both. */

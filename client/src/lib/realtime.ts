@@ -3,6 +3,7 @@ import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import type { Socket } from 'socket.io-client';
 import { meKey } from './auth.ts';
 import { firstScreenDone } from './first-screen.ts';
+import { getCall } from '../features/calls/store.ts';
 import { chatKeysFor } from '../features/chat/api.ts';
 
 let socket: Socket | null = null;
@@ -17,7 +18,14 @@ function poll(qc: QueryClient): () => void {
     ask(['me', 'dashboard', 'grid', 'section', 'notifications', 'my-update', 'leads', 'tasks', 'events', 'chat']);
   const chat = window.setInterval(() => window.location.pathname.startsWith('/chat') && ask(['chat']), 5_000);
   const rest = window.setInterval(all, 30_000);
+  // During a call also from a hidden tab: every question makes the server check who may still be in it.
+  const calls = window.setInterval(() => {
+    if (document.visibilityState === 'visible' || getCall().status !== 'idle') {
+      void qc.invalidateQueries({ queryKey: ['calls'] });
+    }
+  }, 10_000);
   return () => {
+    window.clearInterval(calls);
     window.clearInterval(chat);
     window.clearInterval(rest);
   };

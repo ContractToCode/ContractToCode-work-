@@ -141,7 +141,7 @@ export function createRealtime(httpServer: HttpServer, appOrigin: string, cookie
   };
 }
 
-/** For unit tests of the HTTP layer without sockets. */
+/** No live connections at all. */
 export const noopRealtime: Realtime = {
   revokeUser() {},
   refreshUser() {},
@@ -152,3 +152,22 @@ export const noopRealtime: Realtime = {
   close: async () => {},
   io: null,
 };
+
+/**
+ * For Vercel: browsers ask for news themselves, but losing access must still end calls at once.
+ * `keepAlive` lets that finish after the answer has been sent.
+ */
+export function pollingRealtime(keepAlive: (work: Promise<unknown>) => void): Realtime {
+  const listeners: ((who: AccessChange) => Promise<void>)[] = [];
+  const accessChanged = (who: AccessChange) =>
+    listeners.forEach((fn) =>
+      keepAlive(fn(who).catch((err: unknown) => console.error('Access change failed:', (err as Error).message))),
+    );
+  return {
+    ...noopRealtime,
+    onAccessChange: (listener) => void listeners.push(listener),
+    revokeUser: (userId) => accessChanged({ userId }),
+    refreshUser: (userId) => accessChanged({ userId }),
+    endSession: (sessionId) => accessChanged({ sessionId }),
+  };
+}

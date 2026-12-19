@@ -26,6 +26,8 @@ const roomOf = (channelId: string) => `channel-${channelId}`;
 const CHECK_EVERY_MS = 15_000;
 /** A pass works for two minutes: until then someone may still turn up with it. */
 const PASS_MS = 3 * 60_000;
+const READ_CHECK_MS = 5_000;
+const logFailure = (err: unknown) => console.error('Call check failed:', (err as Error).message);
 
 export interface Calls {
   enabled: boolean;
@@ -45,7 +47,16 @@ export interface Calls {
  * database, so a missed, repeated or out-of-order event can't leave a wrong state behind. The same comparison
  * removes anyone who may no longer be there.
  */
-export function createCalls(backend: CallBackend | null, realtime: Realtime, opts: { poll: boolean }): Calls {
+export interface CallOptions {
+  /** Compare every 15 s (an always-on server). */
+  poll: boolean;
+  /** Where nothing runs between requests (Vercel): compare when someone asks which calls are on… */
+  checkOnRead?: boolean;
+  /** …and hand over work that must finish after the answer has been sent. */
+  keepAlive?: (work: Promise<unknown>) => void;
+}
+
+export function createCalls(backend: CallBackend | null, realtime: Realtime, opts: CallOptions): Calls {
   /** Rooms where LiveKit didn't confirm something: looked at again even if no call is open. */
   const expected = new Map<string, number>();
   const syncs = new Map<string, { again: boolean; gone: Set<string>; done: Promise<void> }>();
@@ -76,7 +87,12 @@ export function createCalls(backend: CallBackend | null, realtime: Realtime, opt
   }
   function lookAgain(channelId: string): void {
     expected.set(channelId, Date.now() + 60_000);
-    setTimeout(() => syncSoon(channelId), 1000).unref();
+    const soon = new Promise<void>((done) => {
+      const timer = setTimeout(done, 1000);
+      if (!opts.keepAlive) timer.unref();
+    });
+    const work = soon.then(() => sync(channelId)).catch(logFailure);
+    opts.keepAlive?.(work);
   }
 
   async function compare(channelId: string, gone: Set<string>): Promise<void> {
@@ -142,10 +158,10 @@ export function createCalls(backend: CallBackend | null, realtime: Realtime, opt
     })();
     return job.done;
   }
-  const syncSoon = (channelId: string, goneSid?: string) =>
-    void sync(channelId, goneSid).catch((err: unknown) =>
-      console.error('Call check failed:', (err as Error).message),
-    );
+  const syncSoon = (channelId: string, goneSid?: string) => {
+    const work = sync(channelId, goneSid).catch(logFailure);
+    opts.keepAlive?.(work);
+  };
 
   async function check(): Promise<void> {
     if (!backend) return;
@@ -159,6 +175,18 @@ export function createCalls(backend: CallBackend | null, realtime: Realtime, opt
     await Promise.all([...ids].map((id) => sync(id)));
   }
 
+  let lastRead = 0;
+  let reading: Promise<void> | null = null;
+  /** At most every 5 s, however many people ask. */
+  function checkBeforeReading(): Promise<void> {
+    if (Date.now() - lastRead < READ_CHECK_MS) return reading ?? Promise.resolve();
+    lastRead = Date.now();
+    reading = check()
+      .catch(logFailure)
+      .finally(() => (reading = null));
+    return reading;
+  }
+
   // Deactivated, password reset, role changed or signed out: out of the call now, not at the next check.
   realtime.onAccessChange(async ({ userId, sessionId }) => {
     if (!backend) return;
@@ -167,7 +195,7 @@ export function createCalls(backend: CallBackend | null, realtime: Realtime, opt
     await Promise.all(
       [...new Set(passes.map((g) => String(g.channelId)))].map((id) =>
         sync(id).catch((err: unknown) => {
-          console.error('Call check failed:', (err as Error).message);
+          logFailure(err);
           lookAgain(id);
         }),
       ),
@@ -177,8 +205,7 @@ export function createCalls(backend: CallBackend | null, realtime: Realtime, opt
   const timer =
     backend && opts.poll
       ? setInterval(
-          () =>
-            void check().catch((err: unknown) => console.error('Call check failed:', (err as Error).message)),
+          () => void check().catch(logFailure),
           CHECK_EVERY_MS,
         )
       : null;
@@ -215,6 +242,7 @@ export function createCalls(backend: CallBackend | null, realtime: Realtime, opt
 
     async active(actor) {
       if (!backend) return [];
+      if (opts.checkOnRead) await checkBeforeReading();
       const me = new mongoose.Types.ObjectId(actor.id);
       const open = await Call.find({ open: true }).sort({ startedAt: 1 });
       if (!open.length) return [];

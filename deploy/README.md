@@ -94,7 +94,15 @@ Paste the connection string when asked. Typing is hidden. It prints a **one-time
 
 ---
 
-## Video calls (when you have a LiveKit account, about 5 minutes)
+## Video calls on Vercel (about 5 minutes)
+
+1. Create a free account at <https://cloud.livekit.io> with one project, on the **Build (free)** plan.
+2. **Settings → API keys → Create key**, and keep that page open.
+3. In PowerShell, in this folder: `node scripts/live-calls.mjs`. It asks for the project URL, API key and API secret, checks them, and copies them for Vercel.
+4. Vercel → **Settings → Environment Variables**: click in the first empty Key box, press Ctrl+V, **Save**. Then redeploy.
+5. LiveKit → **Settings → Webhooks → Create**: URL `https://contract-to-code-work.vercel.app/api/livekit/webhook`, signing key = the key from step 2.
+
+## Video calls on AWS (when you have a LiveKit account, about 5 minutes)
 
 Until you do this the app works without calls: no call buttons are shown.
 

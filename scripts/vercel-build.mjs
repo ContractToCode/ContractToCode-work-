@@ -4,6 +4,7 @@ import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { rolldown } from 'rolldown';
+import { callOrigins } from '../server/src/calls/origins.ts';
 
 const root = path.resolve(import.meta.dirname, '..');
 const out = path.resolve('.vercel/output'); // in the project's Root Directory, whichever that is
@@ -45,9 +46,10 @@ writeFileSync(
 );
 
 // The same protection headers Express sends (server/src/app.ts), for the files Vercel serves itself.
+const connect = ["'self'", ...callOrigins(process.env.LIVEKIT_URL?.trim().replace(/\/$/, '') || null)].join(' ');
 const headers = {
   'Content-Security-Policy':
-    "default-src 'self';script-src 'self';style-src 'self';img-src 'self' data: blob:;font-src 'self';connect-src 'self';frame-ancestors 'none';form-action 'self';object-src 'none';base-uri 'self';script-src-attr 'none';upgrade-insecure-requests",
+    `default-src 'self';script-src 'self';style-src 'self';img-src 'self' data: blob:;font-src 'self';connect-src ${connect};frame-ancestors 'none';form-action 'self';object-src 'none';base-uri 'self';script-src-attr 'none';upgrade-insecure-requests`,
   'Permissions-Policy':
     'camera=(self), microphone=(self), display-capture=(self), geolocation=(), payment=(), usb=()',
   'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
