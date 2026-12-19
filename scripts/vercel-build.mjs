@@ -73,4 +73,5 @@ writeFileSync(
     ],
   }),
 );
+console.log('Video calls:', process.env.LIVEKIT_URL ? 'on' : 'off (no LIVEKIT_URL)');
 console.log('Vercel output ready in', out);
