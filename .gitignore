@@ -12,3 +12,6 @@ stitch_contracttocode_team_hub_prototype.zip
 .tools/
 
 .vercel/
+
+# Passwords never go to GitHub
+*credentials*.env
